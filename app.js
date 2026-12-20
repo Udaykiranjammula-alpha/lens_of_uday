@@ -1,0 +1,706 @@
+const $ = (s) => document.querySelector(s)
+const chapters = [
+  [
+    'storm',
+    'Before the Storm',
+    2,
+    'On the road into the village, the clouds gather first.',
+  ],
+  [
+    'green',
+    'The Green Silence',
+    6,
+    'Between the palms and the hills, fields stretch to the edge of the village.',
+  ],
+  [
+    'crossing',
+    'Passing Through',
+    23,
+    'A line of red carriages cuts across the green. Roads and wires trace other paths through the fields.',
+  ],
+  [
+    'gold',
+    'The Golden Hour',
+    12,
+    'For a few minutes the hills turn to silhouettes and the sky catches fire.',
+  ],
+  [
+    'night',
+    'When Light Disappears',
+    44,
+    'The last pink fades above the trees. Only the outline of the village remains.',
+  ],
+]
+const pad = (n) => String(n).padStart(2, '0')
+const image = (p, w = 1440, type = 'webp') =>
+  'images/' + p.id + '-' + w + '.' + type
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const viewer = $('#viewer'),
+  full = $('#full'),
+  canvas = $('canvas'),
+  stage = $('#stage')
+let photos = [],
+  list = [],
+  saved = new Set(),
+  chapter = 0,
+  current,
+  origin,
+  timer,
+  scene
+let museum = false,
+  lens = false,
+  zoom = 1,
+  x = 0,
+  y = 0,
+  dragging,
+  generation = 0
+try {
+  saved = new Set(JSON.parse(localStorage.getItem('lou:saved') || '[]'))
+} catch {}
+const byId = (id) => photos.find((p) => p.id === Number(id))
+function element(tag, text, cls) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  if (cls) node.className = cls
+  return node
+}
+function cover(n) {
+  chapter = (n + chapters.length) % chapters.length
+  const [slug, title, id] = chapters[chapter],
+    p = byId(id)
+  transitionPhoto($('#land'), p)
+  $('#detail').src = image(byId(details[chapter]), 600)
+  $('#chapter').textContent = 'Chapter ' + pad(chapter + 1)
+  $('#chapterTitle').textContent = title
+  $('#feature').href = '#collection/' + slug
+  $('#counter').textContent = pad(chapter + 1)
+  $('.track i').style.width = (chapter + 1) * 20 + '%'
+}
+function swipe(node, onSlide) {
+  let start
+  node.ontouchstart = (e) => {
+    start = e.touches[0]
+  }
+  node.ontouchend = (e) => {
+    const end = e.changedTouches[0],
+      dx = end.clientX - start.clientX
+    if (
+      Math.abs(dx) > 50 &&
+      Math.abs(dx) > Math.abs(end.clientY - start.clientY)
+    )
+      onSlide(dx < 0 ? 1 : -1)
+  }
+}
+function filters() {
+  const [, slug] = location.hash.split('/')
+  const group =
+    location.hash.startsWith('#collection/') &&
+    chapters.find((c) => c[0] === slug)
+  const favorites = location.hash === '#saved'
+  const year = $('#year').value,
+    season = $('#season').value
+  $('#heading').dataset.year = year
+  $('#progress').textContent = ''
+  $('#collection').value = group ? slug : ''
+  $('#favorites').setAttribute('aria-pressed', favorites)
+  $('#heading').textContent = favorites
+    ? 'Saved photographs'
+    : group
+      ? group[1]
+      : 'The archive'
+  $('#description').textContent = group ? group[3] : ''
+  list = photos.filter(
+    (p) =>
+      (!season || season === p.season) &&
+      (!favorites || saved.has(p.id)) &&
+      (!group || p.collection === slug) &&
+      (!year || (p.captured?.slice(0, 4) || 'undated') === year),
+  )
+  $('#count').textContent = pad(list.length) + ' photographs'
+  const grid = $('#grid')
+  grid.replaceChildren()
+  if (!list.length)
+    grid.textContent = favorites
+      ? 'No saved photographs here yet. Open a photograph and choose Save.'
+      : 'No photographs for this year.'
+  for (const p of list) {
+    const button = element('button', ''),
+      picture = document.createElement('picture'),
+      avif = document.createElement('source')
+    avif.type = 'image/avif'
+    avif.srcset =
+      image(p, 600, 'avif') + ' 600w, ' + image(p, 1440, 'avif') + ' 1440w'
+    avif.sizes = '(max-width:680px) 90vw, (max-width:900px) 44vw, 29vw'
+    const img = new Image(p.width, p.height)
+    img.loading = 'lazy'
+    img.alt = p.alt || p.title
+    img.src = image(p, 600)
+    picture.append(avif, img)
+    button.append(picture, element('small', pad(p.id)), p.title)
+    button.onclick = () => open(p)
+    grid.append(button)
+  }
+  $('#book').hidden = !list.length || !year || year === 'undated'
+  $('#download').disabled = !list.length || downloading
+  for (const button of document.querySelectorAll('.tools [data-mode]'))
+    button.disabled = !list.length
+}
+function route() {
+  if ($('#essay').open) $('#essay').close()
+  if (viewer.open) viewer.close()
+  const hash = location.hash
+  $('#year').value = $('#season').value = ''
+  filters()
+  if (hash.startsWith('#photo/')) {
+    const p = byId(hash.slice(7))
+    if (p) open(p, 'photo', true)
+    else $('#description').textContent = 'Photograph unavailable.'
+  } else if (
+    hash.startsWith('#collection/') ||
+    hash === '#saved' ||
+    hash === '#archive'
+  )
+    $('#archive').scrollIntoView()
+}
+function pause() {
+  clearInterval(timer)
+  timer = null
+  viewer.classList.remove('playing')
+  $('#play').textContent = 'Play'
+}
+function play() {
+  if (timer) return pause()
+  showControls()
+  viewer.classList.add('playing')
+  timer = setInterval(() => step(1), 5500)
+  $('#play').textContent = 'Pause'
+}
+function pan() {
+  const fit = Math.min(
+    stage.clientWidth / current.width,
+    stage.clientHeight / current.height,
+  )
+  const limit = (v, max) =>
+    Math.sign(v) * Math.min(Math.abs(v), Math.max(0, max / 2))
+  x = limit(x, current.width * zoom * fit - stage.clientWidth)
+  y = limit(y, current.height * zoom * fit - stage.clientHeight)
+  full.style.transform =
+    'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
+  $('#zoom').textContent = zoom === 1 ? 'Zoom +' : 'Fit'
+}
+function display() {
+  const p = current
+  zoom = 1
+  x = y = 0
+  pan()
+  $('#status').textContent = ''
+  document.title = lens
+    ? 'Living Lens — Lens of Uday'
+    : p.title + ' — Lens of Uday'
+  $('#position').textContent = lens
+    ? 'Optical study'
+    : pad(list.indexOf(p) + 1) + ' / ' + pad(list.length)
+  $('#caption strong').textContent = lens ? 'Living Lens' : p.title
+  $('#meta').textContent = lens
+    ? 'Move across the lens to rotate it'
+    : [p.location, p.captured || 'Undated', p.exif, p.story]
+        .filter(Boolean)
+        .join(' · ')
+  $('#save').textContent = saved.has(p.id) ? 'Saved ✓' : 'Save'
+  const earlier =
+    p.viewpoint &&
+    p.captured &&
+    photos
+      .filter((a) => a.viewpoint === p.viewpoint && a.captured < p.captured)
+      .sort((a, b) => b.captured.localeCompare(a.captured))[0]
+  $('#pair').hidden = true
+  $('#compare').hidden = museum || lens || !earlier
+  $('#compare').onclick = () => {
+    if (!$('#pair').hidden) {
+      display()
+      return
+    }
+    pause()
+    zoom = 1
+    pan()
+    $('#zoom').hidden = true
+    $('#pair').hidden = false
+    $('#compare').textContent = 'Exit comparison'
+    $('#pair img').src = image(earlier)
+    $('#pair img').alt = earlier.alt || earlier.title
+    $('#meta').textContent = earlier.captured + ' / ' + p.captured
+  }
+  $('#room').hidden = !museum
+  $('#compare').textContent = 'Then & now'
+  $('#mode').textContent = museum ? 'Photograph' : 'Museum'
+  $('#zoom').hidden = museum || lens
+  $('#aperture').hidden = !lens
+  for (const node of viewer.querySelectorAll(
+    '#save,#share,#mode,#play,.circle',
+  ))
+    node.hidden = lens
+  if (!lens) {
+    history.replaceState(null, '', '#photo/' + p.id)
+    full.src = image(p)
+    full.alt = p.alt || p.title
+  }
+  canvas.hidden = !(museum || lens)
+  full.hidden = !canvas.hidden
+  if (!canvas.hidden) render3D(++generation)
+  else generation++
+}
+async function render3D(token) {
+  try {
+    const { create } = await import('./museum.js')
+    if (token !== generation) return
+    scene ??= create(canvas)
+    await scene.show(current, lens)
+  } catch (error) {
+    if (token !== generation) return
+    museum = lens = false
+    display()
+    $('#status').textContent = '3D unavailable. Showing the photograph instead.'
+  }
+}
+function open(p, mode = 'photo', direct = false) {
+  if (!p) return
+  origin = direct ? '#archive' : location.hash
+  if (!list.includes(p) || mode === 'lens') list = photos
+  current = p
+  museum = mode === 'museum'
+  lens = mode === 'lens'
+  viewer.showModal()
+  $('#close').focus()
+  display()
+  if (mode === 'cinema') play()
+}
+function step(d) {
+  current = list[(list.indexOf(current) + d + list.length) % list.length]
+  display()
+}
+function close() {
+  if (!lens)
+    history.replaceState(
+      null,
+      '',
+      origin || location.pathname + location.search,
+    )
+  viewer.close()
+  if (origin === '#saved') filters()
+  else if (
+    list === photos &&
+    (origin.startsWith('#collection/') ||
+      $('#year').value ||
+      $('#season').value)
+  )
+    filters()
+}
+viewer.oncancel = (e) => {
+  e.preventDefault()
+  close()
+}
+viewer.onclose = () => {
+  if (viewer.open) return
+  document.title = 'Lens of Uday — Gaddamunugu, India'
+  pause()
+  generation++
+  scene?.clear()
+}
+$('#close').onclick = close
+$('#play').onclick = play
+$('#zoom').onclick = () => {
+  pause()
+  zoom = zoom === 1 ? 2.5 : 1
+  if (zoom > 1)
+    full.src = current.src.split('/').map(encodeURIComponent).join('/')
+  pan()
+}
+full.ondblclick = $('#zoom').onclick
+full.onpointerdown = (e) => {
+  if (zoom === 1) return
+  dragging = [e.clientX - x, e.clientY - y]
+  full.setPointerCapture(e.pointerId)
+}
+full.onpointermove = (e) => {
+  if (!dragging) return
+  x = e.clientX - dragging[0]
+  y = e.clientY - dragging[1]
+  pan()
+}
+full.onlostpointercapture = () => (dragging = null)
+$('#save').onclick = () => {
+  saved.has(current.id) ? saved.delete(current.id) : saved.add(current.id)
+  $('#save').textContent = saved.has(current.id) ? 'Saved ✓' : 'Save'
+  try {
+    localStorage.setItem('lou:saved', JSON.stringify([...saved]))
+  } catch {
+    $('#status').textContent = 'Saved for this session only'
+  }
+}
+$('#share').onclick = async () => {
+  pause()
+  try {
+    if (navigator.share)
+      await navigator.share({ title: current.title, url: location.href })
+    else {
+      await navigator.clipboard.writeText(location.href)
+      $('#status').textContent = 'Link copied'
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') $('#status').textContent = location.href
+  }
+}
+$('#mode').onclick = () => {
+  museum = !museum
+  display()
+}
+for (const key of ['wall', 'frame', 'place', 'aperture'])
+  $('#' + key).onclick = () => scene?.adjust(key)
+for (const dir of [-1, 1]) {
+  const cls = dir === 1 ? '.next' : '.prev'
+  $('#home ' + cls).onclick = () => cover(chapter + dir)
+  $('#stage ' + cls).onclick = () => step(dir)
+}
+swipe($('#home'), (d) => cover(chapter + d))
+swipe(stage, (d) => {
+  if (zoom === 1 && !lens && $('#pair').hidden) step(d)
+})
+viewer.onkeydown = (e) => {
+  if (e.target.type === 'range') return
+  if (!lens && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+    step(e.key === 'ArrowLeft' ? -1 : 1)
+}
+function menu(show) {
+  $('#links').classList.toggle('open', show)
+  $('#menu').setAttribute('aria-expanded', show)
+}
+$('#menu').onclick = () => menu(!$('#links').classList.contains('open'))
+$('#links').onclick = () => menu(false)
+$('#year').onchange = $('#season').onchange = filters
+$('#collection').onchange = (e) =>
+  (location.hash = e.target.value ? 'collection/' + e.target.value : 'archive')
+$('#favorites').onclick = () =>
+  (location.hash = location.hash === '#saved' ? 'archive' : 'saved')
+$('#pair input').oninput = (e) =>
+  ($('#pair img').style.clipPath =
+    'inset(0 ' + (100 - e.target.value) + '% 0 0)')
+let downloading = false
+$('#download').onclick = async () => {
+  downloading = true
+  $('#download').disabled = true
+  const selection = [...list],
+    message = $('#progress')
+  try {
+    if (!navigator.serviceWorker || !window.caches) throw Error('Unavailable')
+    const registration = await navigator.serviceWorker.getRegistration()
+    if (!registration?.active) throw Error('Offline support still starting')
+    const cache = await caches.open('lens-of-uday-v1')
+    for (const [n, p] of selection.entries()) {
+      message.textContent =
+        'Saving ' + (n + 1) + ' of ' + selection.length + ' photographs…'
+      const urls = [
+        image(p),
+        image(p, 600),
+        image(p, 600, 'avif'),
+        image(p, 1440, 'avif'),
+        p.src.split('/').map(encodeURIComponent).join('/'),
+      ]
+      await Promise.all(
+        urls.map(async (url) => {
+          if (!(await cache.match(url))) await cache.add(url)
+        }),
+      )
+    }
+    message.textContent =
+      selection.length + ' photographs available offline on this device.'
+  } catch {
+    message.textContent =
+      'Download incomplete. Check the connection, browser storage and HTTPS, then retry.'
+  } finally {
+    downloading = false
+    $('#download').disabled = !list.length
+  }
+}
+$('#book').onclick = async () => {
+  const imgs = [...document.querySelectorAll('#grid img')]
+  try {
+    await Promise.all(
+      imgs.map((img) => {
+        img.loading = 'eager'
+        return img.decode()
+      }),
+    )
+    window.print()
+  } catch {
+    $('#progress').textContent = 'Some photographs could not load for printing.'
+  }
+}
+let idle
+function showControls() {
+  viewer.classList.remove('quiet')
+  clearTimeout(idle)
+  idle = setTimeout(() => viewer.classList.add('quiet'), 2400)
+}
+viewer.addEventListener('pointermove', showControls)
+viewer.addEventListener('pointerdown', showControls)
+viewer.addEventListener('keydown', showControls)
+async function start() {
+  photos = (await (await fetch('photos.json')).json()).photos
+  for (const [index, [slug, title, id]] of chapters.entries()) {
+    $('#collection').add(new Option(title, slug))
+    const link = document.createElement('a')
+    link.href = '#collection/' + slug
+    const arrow = element('span', '', 'arrow')
+    arrow.setAttribute('aria-hidden', 'true')
+    link.append(element('span', pad(index + 1), 'label'), title, arrow)
+    link.onpointerenter = () => previewChapter(index)
+    link.onfocus = () => previewChapter(index)
+    $('#covers').append(link)
+  }
+  previewChapter(0)
+  initEssay()
+  for (const year of [
+    ...new Set(photos.map((p) => p.captured?.slice(0, 4)).filter(Boolean)),
+  ]
+    .sort()
+    .reverse())
+    $('#year').add(new Option(year, year))
+  for (const season of new Set(photos.map((p) => p.season).filter(Boolean))) {
+    $('#season').hidden = false
+    $('#season').add(new Option(season, season))
+  }
+  if (!reduced.matches && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) {
+          entry.target.animate(
+            [
+              { opacity: 0.45, transform: 'translateY(18px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 700, easing: 'ease-out' },
+          )
+          observer.unobserve(entry.target)
+        }
+    })
+    for (const node of document.querySelectorAll('#covers a,#about>div,.lead'))
+      observer.observe(node)
+  }
+  const daily = photos[Math.floor(Date.now() / 86400000) % photos.length]
+  $('#daily img').src = image(daily, 600)
+  $('#daily img').alt = daily.alt || daily.title
+  $('#daily img').loading = 'lazy'
+  $('#daily').onclick = () => open(daily)
+  $('#lens').onclick = () => open(photos[0], 'lens')
+  for (const b of document.querySelectorAll('[data-mode]'))
+    b.onclick = () =>
+      open(b.closest('nav') ? photos[0] : list[0], b.dataset.mode)
+  window.onhashchange = route
+  route()
+}
+start().catch((e) => {
+  console.error(e)
+  $('#grid').textContent = 'Archive unavailable. Please reconnect and reload.'
+})
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(console.warn)
+
+// Pair a wide establishing photograph with a closer vertical view.
+const details = [4, 9, 25, 31, 43]
+let previewIndex = -1
+function transitionPhoto(previous, p) {
+  const next = new Image()
+  next.alt = p.alt || p.title
+  next.id = previous.id
+  previous.removeAttribute('id')
+  previous.after(next)
+  next.style.opacity = 0
+  next.src = image(p)
+  next
+    .decode()
+    .then(() => {
+      next.style.opacity = 1
+      if (reduced.matches) previous.remove()
+      else
+        next.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 850,
+          easing: 'ease-in-out',
+        }).onfinish = () => previous.remove()
+    })
+    .catch(() => {
+      next.src = p.src
+      next.style.opacity = 1
+      previous.remove()
+    })
+}
+function previewChapter(index) {
+  if (previewIndex === index) return
+  previewIndex = index
+  const [, , id, description] = chapters[index]
+  const plates = $('#plates')
+  const pair = [byId(id), byId(details[index])].map((p, i) => {
+    const a = document.createElement('a')
+    a.href = '#photo/' + p.id
+    const img = new Image()
+    img.loading = 'lazy'
+    img.alt = p.alt || p.title
+    img.src = image(p, i ? 600 : 1440)
+    a.append(img)
+    return a
+  })
+  plates.replaceChildren(...pair)
+  $('#plateNumber').textContent = 'Plate ' + pad(index + 1)
+  $('.lead').textContent = description
+  for (const [n, link] of [...$('#covers').children].entries())
+    link.classList.toggle('active', n === index)
+  if (!reduced.matches)
+    pair.forEach((a, i) =>
+      a.animate(
+        [
+          { opacity: 0.4, transform: 'translateY(12px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        450 + i * 180,
+      ),
+    )
+}
+
+function initEssay() {
+  // Each pair follows a single motif from the wider landscape into a detail.
+  const scenes = [
+    [2, 4, 'The road bends out of sight.'],
+    [34, 1, 'Above it, the sky opens.'],
+    [6, 8, 'Light travels across the fields.'],
+    [17, 9, 'The palms catch it first.'],
+    [23, 22, 'A thread of red crosses the green.'],
+    [22, 25, 'For a moment, between two trees…'],
+    [16, 13, 'The hills hold the last of the sun.'],
+    [14, 31, 'A tree becomes a silhouette.'],
+    [44, 43, 'The colour goes slowly.'],
+    [40, 45, 'What stays is the shape of home.'],
+  ]
+  const dialog = $('#essay'),
+    screen = $('#screen'),
+    duration = 6,
+    total = scenes.length * duration
+  let elapsed = 0,
+    previous = 0,
+    playing = false,
+    frame = -1,
+    loop,
+    request = 0
+  const clock = (n) => pad(Math.floor(n / 60)) + ':' + pad(Math.floor(n % 60))
+  const source = (i) => byId(scenes[i][innerWidth < innerHeight ? 1 : 0])
+  const cues = scenes.map(([, , text], i) => {
+    const button = element('button', '')
+    button.setAttribute('aria-label', 'Scene ' + (i + 1) + '. ' + text)
+    button.onclick = () => seek(i)
+    $('#timeline').append(button)
+    return button
+  })
+  function show(i) {
+    const token = ++request
+    frame = i
+    const p = source(i)
+    const img = new Image()
+    img.alt = p.alt || p.title
+    img.src = image(p)
+    img
+      .decode()
+      .catch(() => {
+        img.src = p.src
+      })
+      .then(() => {
+        if (token !== request || !dialog.open) return
+        const old = screen.lastElementChild
+        screen.append(img)
+        if (!reduced.matches && old)
+          img.animate([{ opacity: 0 }, { opacity: 1 }], 900).onfinish = () =>
+            old.remove()
+        else old?.remove()
+        const chapterIndex = Math.floor(i / 2)
+        $('#filmChapter').textContent =
+          pad(chapterIndex + 1) + '  /  ' + chapters[chapterIndex][1]
+        $('#line').textContent = scenes[i][2]
+        $('#seeFrame').href = '#photo/' + p.id
+        $('#seeFrame').textContent = 'View photograph ' + pad(p.id)
+        if (!reduced.matches)
+          $('#line').animate(
+            [
+              { opacity: 0, transform: 'translateY(8px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            650,
+          )
+        if (i + 1 < scenes.length) new Image().src = image(source(i + 1))
+      })
+  }
+  function paint() {
+    const i = Math.min(scenes.length - 1, Math.floor(elapsed / duration))
+    if (i !== frame) show(i)
+    if ($('#time').textContent !== clock(elapsed) + ' / ' + clock(total))
+      $('#time').textContent = clock(elapsed) + ' / ' + clock(total)
+    cues.forEach((cue, n) =>
+      cue.style.setProperty(
+        '--progress',
+        Math.min(1, Math.max(0, elapsed / duration - n)),
+      ),
+    )
+  }
+  function tick() {
+    const now = performance.now()
+    elapsed = Math.min(total, elapsed + (now - previous) / 1000)
+    previous = now
+    paint()
+    if (elapsed === total) setPlaying(false)
+  }
+  function setPlaying(value) {
+    clearInterval(loop)
+    playing = value
+    dialog.classList.toggle('paused', !value)
+    if (value) {
+      if (elapsed >= total) elapsed = 0
+      previous = performance.now()
+      loop = setInterval(tick, 50)
+    }
+    $('#toggleFilm').textContent = value
+      ? 'Pause'
+      : elapsed === total
+        ? 'Replay'
+        : 'Play'
+    paint()
+  }
+  function seek(i) {
+    elapsed = Math.max(0, Math.min(scenes.length - 1, i)) * duration
+    setPlaying(playing)
+  }
+  $('#watch').disabled = false
+  $('#watch').onclick = () => {
+    elapsed = 0
+    frame = -1
+    dialog.showModal()
+    $('#toggleFilm').focus()
+    setPlaying(true)
+  }
+  $('#toggleFilm').onclick = () => setPlaying(!playing)
+  $('#exitFilm').onclick = () => dialog.close()
+  $('#essay .prev').onclick = () => seek(frame - 1)
+  $('#essay .next').onclick = () => seek(frame + 1)
+  swipe(screen, (d) => seek(frame + d))
+  dialog.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      seek(frame + (e.key === 'ArrowLeft' ? -1 : 1))
+    if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault()
+      setPlaying(!playing)
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && dialog.open) setPlaying(false)
+  })
+  dialog.onclose = () => {
+    clearInterval(loop)
+    request++
+    screen.replaceChildren()
+  }
+}

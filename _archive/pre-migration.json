@@ -1,0 +1,454 @@
+{
+  "photos": [
+    {
+      "id": 1,
+      "src": "photos/other/post1.jpg",
+      "title": "Gaddamunugu Frame 01",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/2.8 · 1/250s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 2,
+      "src": "photos/other/post2.jpg",
+      "title": "Gaddamunugu Frame 02",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/4.0 · 1/500s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 3,
+      "src": "photos/other/post3.jpg",
+      "title": "Gaddamunugu Frame 03",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/5.6 · 1/125s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 4,
+      "src": "photos/other/post4.jpg",
+      "title": "Gaddamunugu Frame 04",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/8.0 · 1/60s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 5,
+      "src": "photos/other/post5.jpg",
+      "title": "Gaddamunugu Frame 05",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/11 · 1/1000s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 6,
+      "src": "photos/other/post6.jpg",
+      "title": "Gaddamunugu Frame 06",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/2.8 · 1/250s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 7,
+      "src": "photos/other/post7.jpg",
+      "title": "Gaddamunugu Frame 07",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/4.0 · 1/500s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 8,
+      "src": "photos/other/post8.jpg",
+      "title": "Gaddamunugu Frame 08",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/5.6 · 1/125s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 9,
+      "src": "photos/other/post9.jpg",
+      "title": "Gaddamunugu Frame 09",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/8.0 · 1/60s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 10,
+      "src": "photos/other/post10.jpg",
+      "title": "Gaddamunugu Frame 10",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/11 · 1/1000s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 11,
+      "src": "photos/other/post11.jpg",
+      "title": "Gaddamunugu Frame 11",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/2.8 · 1/250s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 12,
+      "src": "photos/other/post12.jpg",
+      "title": "Gaddamunugu Frame 12",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/4.0 · 1/500s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 13,
+      "src": "photos/other/post13.jpg",
+      "title": "Gaddamunugu Frame 13",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/5.6 · 1/125s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 14,
+      "src": "photos/other/post14.jpg",
+      "title": "Gaddamunugu Frame 14",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/8.0 · 1/60s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 15,
+      "src": "photos/other/post15.jpg",
+      "title": "Gaddamunugu Frame 15",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/11 · 1/1000s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 16,
+      "src": "photos/other/post16.jpg",
+      "title": "Gaddamunugu Frame 16",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/2.8 · 1/250s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 17,
+      "src": "photos/other/post17.jpg",
+      "title": "Gaddamunugu Frame 17",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/4.0 · 1/500s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 18,
+      "src": "photos/other/post18.jpg",
+      "title": "Gaddamunugu Frame 18",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/5.6 · 1/125s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 19,
+      "src": "photos/other/post19.jpg",
+      "title": "Gaddamunugu Frame 19",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/8.0 · 1/60s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 20,
+      "src": "photos/other/post20.jpg",
+      "title": "Gaddamunugu Frame 20",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/11 · 1/1000s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 21,
+      "src": "photos/other/post21.jpg",
+      "title": "Gaddamunugu Frame 21",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/2.8 · 1/250s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 22,
+      "src": "photos/other/post22.jpg",
+      "title": "Gaddamunugu Frame 22",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/4.0 · 1/500s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 23,
+      "src": "photos/other/post23.jpg",
+      "title": "Gaddamunugu Frame 23",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/5.6 · 1/125s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 24,
+      "src": "photos/other/post24.jpg",
+      "title": "Gaddamunugu Frame 24",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/8.0 · 1/60s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 25,
+      "src": "photos/other/post25.jpg",
+      "title": "Gaddamunugu Frame 25",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/11 · 1/1000s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 26,
+      "src": "photos/other/post26.jpg",
+      "title": "Gaddamunugu Frame 26",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/2.8 · 1/250s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 27,
+      "src": "photos/other/post27.jpg",
+      "title": "Gaddamunugu Frame 27",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/4.0 · 1/500s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 28,
+      "src": "photos/other/post28.jpg",
+      "title": "Gaddamunugu Frame 28",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/5.6 · 1/125s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 29,
+      "src": "photos/other/post29.jpg",
+      "title": "Gaddamunugu Frame 29",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/8.0 · 1/60s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 30,
+      "src": "photos/other/post30.jpg",
+      "title": "Gaddamunugu Frame 30",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/11 · 1/1000s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 31,
+      "src": "photos/other/post31.jpg",
+      "title": "Gaddamunugu Frame 31",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/2.8 · 1/250s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 32,
+      "src": "photos/other/post32.jpg",
+      "title": "Gaddamunugu Frame 32",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/4.0 · 1/500s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 33,
+      "src": "photos/other/post33.jpg",
+      "title": "Gaddamunugu Frame 33",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/5.6 · 1/125s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 34,
+      "src": "photos/other/post34.jpg",
+      "title": "Gaddamunugu Frame 34",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/8.0 · 1/60s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 35,
+      "src": "photos/other/post35.jpg",
+      "title": "Gaddamunugu Frame 35",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/11 · 1/1000s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 36,
+      "src": "photos/other/post36.jpg",
+      "title": "Gaddamunugu Frame 36",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/2.8 · 1/250s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 37,
+      "src": "photos/other/post37.jpg",
+      "title": "Gaddamunugu Frame 37",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/4.0 · 1/500s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 38,
+      "src": "photos/other/post38.jpg",
+      "title": "Gaddamunugu Frame 38",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/5.6 · 1/125s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 39,
+      "src": "photos/other/post39.jpg",
+      "title": "Gaddamunugu Frame 39",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/8.0 · 1/60s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 40,
+      "src": "photos/other/post40.jpeg",
+      "title": "Gaddamunugu Frame 40",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "70mm · f/11 · 1/1000s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 41,
+      "src": "photos/other/post41.jpeg",
+      "title": "Gaddamunugu Frame 41",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "85mm · f/2.8 · 1/250s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 42,
+      "src": "photos/other/post42.jpeg",
+      "title": "Gaddamunugu Frame 42",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "16mm · f/4.0 · 1/500s · ISO 64",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 43,
+      "src": "photos/other/post43.jpeg",
+      "title": "Gaddamunugu Frame 43",
+      "category": "landscape",
+      "location": "Gaddamunugu, India",
+      "exif": "24mm · f/5.6 · 1/125s · ISO 200",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 44,
+      "src": "photos/other/post44.jpeg",
+      "title": "Gaddamunugu Frame 44",
+      "category": "nature",
+      "location": "Gaddamunugu, India",
+      "exif": "35mm · f/8.0 · 1/60s · ISO 400",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    },
+    {
+      "id": 45,
+      "src": "photos/other/post45.jpeg",
+      "title": "Gaddamunugu Frame 45",
+      "category": "atmosphere",
+      "location": "Gaddamunugu, India",
+      "exif": "50mm · f/11 · 1/1000s · ISO 100",
+      "year": "2025",
+      "edition": "Gaddamunugu Archive"
+    }
+  ]
+}

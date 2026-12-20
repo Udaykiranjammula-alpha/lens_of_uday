@@ -1,78 +1,30 @@
-# Lens of Uday — 3D Archival Landscape Photography Experience
+# Lens of Uday
 
-An interactive 3D photography showcase and fine art archival print store designed for GitHub Pages, created by **Udaykiran Jammula** (`@lensofuday`).
+A photographic archive of Gaddamunugu, India, by Udaykiran Jammula.
+The static exhibition runs from the repository root on GitHub Pages. Local fonts, imagery and Three.js require no CDN. Instagram opens separately.
 
-Built from the ground up using **Three.js WebGL**, the **Landing Page Design** system, and modern semantic HTML5.
+## Run and verify
 
----
+Use Python 3 to run `python3 -m http.server 8000 --bind 127.0.0.1` here. The committed site needs no build. For an exact project-path check, serve the parent directory and open the project's subdirectory. Offline storage needs localhost or HTTPS. Open the desired chapter and choose **Keep offline** while connected. Wait for confirmation. Browser storage may be evicted and is never an archival backup.
 
-## Key Highlights
+Use Node 22 with npm for catalog work. Run `npm ci`, `npm test`, `npm run sync`, and `sha256sum --check SHA256SUMS`. Review changes before committing. The GitHub workflow performs sync on photo pushes to main, on schedule and on request. Commit the catalog and generated images with photo changes for immediate Pages deployment. Workflow commits using the default GitHub token may require a subsequent human push to trigger a Pages rebuild.
 
-* **Hero 3D Optical Lens Simulation**: Interactive Three.js camera optics with physical glass transmission, metallic barrel assembly, reactive iris aperture blades, and damped mouse parallax.
-* **3D Spatial Runway Exhibition**: Dual mode viewing that lets visitors fly through a curved 3D gallery runway with momentum drag and zoom, or switch to a structured responsive grid.
-* **Tagline Word Reveal (B11)**: Large typography visual philosophy section that activates word by word on scroll on a weighted cubic bezier curve.
-* **Collector Lightbox with Camera EXIF**: Full resolution inspection modal displaying focal length, aperture, shutter speed, ISO, and edition numbers in Geist Mono.
-* **Print Reservation & Commercial Licensing Desk**: Direct inquiry modal with framing selectors, live dimension options, and form validation.
-* **Zero Dependency GitHub Pages Deployment**: Fully static client side architecture with zero build steps or server dependencies required.
+The opening **Watch the story** button plays a one-minute, ten-scene essay. The paired landscape and portrait scene IDs in `initEssay` are curated independently of upload order. Keep these IDs and the chapter details available when updating the archive. The essay is silent and supports pause, replay, direct navigation, and reduced motion.
 
----
+## Curate the collection
 
-## Design System Specifications
+1. Place approved, public-safe photographs in `photos/other/`. Use JPG, PNG, WebP or AVIF. Check for sensitive EXIF or location data before adding files. The public files are available at original upload resolution. Store private masters separately.
+2. Run sync. It assigns a permanent numeric ID, reads embedded EXIF when available and creates display copies. Duplicate content, changed originals and missing files stop the sync. Rename by moving a file without modifying its bytes. Never renumber IDs or reuse an ID. Do not delete existing records to silence errors.
+3. Edit the new entry in `photos.json`. Supply a title, descriptive alt text, location and optionally story, season, verified captured date (YYYY-MM-DD), verified exif and collection. The chapter keys are storm, green, crossing, gold and night. Unassigned images stay in the full archive. IDs 2, 6, 23, 12 and 44 are the chapter covers. Original generated metadata is retained in `_archive/pre-migration.json` for review only.
+4. For repeat views, give two verified images the same unique viewpoint string only when framing matches. Open the newer image to compare against its most recent predecessor. Season options and yearbook printing appear with eligible records. Select a year and choose Print yearbook to save the filtered sequence as PDF.
+5. Sync twice. The second run should be unchanged. Commit the photos, catalog, SHA256SUMS and images together. Test the stable links `#photo/23` and `#collection/crossing` as well as keyboard navigation, touch, saved photos and the museum fallback.
 
-* **Typography**: Manrope for all interface copy, paired with Geist Mono for camera EXIF metadata. Zero italics, no ultra bold weights.
-* **Color Palette**: Strict flat dark mode surfaces (`#000000`, `#181818`, `#1F1F1F`, `#272727`). Zero background gradients.
-* **Hero Heading**: Subtle left to right text gradient (`#FFFFFF` to `#9B9B9B`).
-* **Motion Physics**: Weighted custom easing `cubic-bezier(0.22, 1, 0.36, 1)` with 500ms duration for layout shifts and 300ms for hover states.
-* **Icons**: Phosphor Icons system.
-* **Accessibility**: Skip to content link, aria attributes, full keyboard navigation, and reduced motion fallbacks.
+## Preservation
 
----
+After each curated release run `bash scripts/export.sh ../uday-YYYY-MM-DD.tar.gz` with a fresh filename on Linux. Record the printed checksum independently. Keep the working archive, a verified copy on separate media and one encrypted off-site copy under the photographer's control. Include private camera masters in a separate protected backup. No uploads are performed by this script.
 
-## Directory Structure
+Quarterly, verify the stored export checksum, extract into an empty directory with `tar -xzf`, run `sha256sum --check SHA256SUMS`, and serve the restored site. Check the catalog count and a selection of permanent links. Retain dated exports, annual PDFs and recovery instructions with a trusted custodian. Restore the prior complete release if a deployment fails. The pre-redesign repository revision is `61c486d1794eaf120c71cc31ead044c86b05b6c3`.
 
-```text
-lens_of_uday/
-├── index.html         # Main 3D landing page with Three.js viewports & UI
-├── photos.json        # Curated index of 45+ photographs with titles & EXIF
-├── photos/            # Archival photography directory
-│   └── other/         # High resolution captures across Gaddamunugu village
-├── LICENSE            # MIT License
-└── README.md          # Architecture and documentation
-```
+## Credits
 
----
-
-## How to Add New Photographs
-
-1. Place your photograph inside the `photos/other/` directory (or category subfolder) in JPG, WebP, or AVIF format.
-2. Add an entry to `photos.json`:
-
-```json
-{
-  "id": 46,
-  "src": "photos/other/new_frame.jpg",
-  "title": "Twilight Over Nilgiri",
-  "category": "landscape",
-  "location": "Nilgiris, Tamil Nadu",
-  "exif": "24mm · f/2.8 · 1/250s · ISO 100",
-  "year": "2026",
-  "edition": "Edition of 25"
-}
-```
-
-3. Commit and push. GitHub Pages updates automatically.
-
----
-
-## GitHub Pages Deployment
-
-1. In your repository on GitHub, open **Settings → Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Set the branch to `main` and folder to `/(root)`.
-4. Click **Save**. The site will be live at `https://udaykiranjammula-alpha.github.io/lens_of_uday/`.
-
----
-
-## License
-
-MIT License © 2026 Udaykiran Jammula
+Photography by Udaykiran Jammula. Contact [@lensofuday](https://www.instagram.com/lensofuday/) for photography usage questions. The repository license is unchanged. Bundled Three.js r160, Geist, Geist Mono and Cormorant Garamond licenses are in assets.

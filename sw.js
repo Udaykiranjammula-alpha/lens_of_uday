@@ -1,0 +1,42 @@
+const cacheName = 'lens-of-uday-v1'
+const shell = [
+  './',
+  'index.html',
+  'style.css',
+  'app.js',
+  'photos.json',
+  'images/2-1440.webp',
+  'assets/geist-latin-wght-normal.woff2',
+  'assets/geist-mono-latin-400-normal.woff2',
+  'assets/cormorant-garamond-latin-500-normal.woff2',
+  'assets/cormorant-garamond-latin-500-italic.woff2',
+  'images/2-600.webp',
+  'images/6-600.webp',
+  'images/23-600.webp',
+  'images/12-600.webp',
+  'images/44-600.webp',
+]
+self.addEventListener('install', (event) =>
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell))),
+)
+self.addEventListener('activate', (event) =>
+  event.waitUntil(self.clients.claim()),
+)
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope))
+    return
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      try {
+        const response = await fetch(req)
+        if (response.ok && response.status === 200)
+          await cache.put(req, response.clone()).catch(() => {})
+        return response
+      } catch {
+        return (await cache.match(req)) || Response.error()
+      }
+    })(),
+  )
+})

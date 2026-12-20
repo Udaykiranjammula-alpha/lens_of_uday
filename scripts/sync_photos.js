@@ -1,68 +1,114 @@
-/**
- * Photo Sync Script
- * Scans photos directory, ensures all images are cataloged in photos.json,
- * formatted strictly with "Gaddamunugu Frame XX" and "Gaddamunugu, India".
- */
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs')
+const path = require('node:path')
+const { createHash } = require('node:crypto')
+const sharp = require('sharp')
+const exifr = require('exifr')
 
-const PHOTOS_DIR = path.join(__dirname, '..', 'photos', 'other');
-const JSON_FILE = path.join(__dirname, '..', 'photos.json');
-
-// 1. Read existing photos.json
-let currentData = { photos: [] };
-if (fs.existsSync(JSON_FILE)) {
-  try {
-    currentData = JSON.parse(fs.readFileSync(JSON_FILE, 'utf8'));
-  } catch (err) {
-    console.error('Error parsing photos.json:', err);
+async function sync(root) {
+  const file = path.join(root, 'photos.json')
+  const catalog = JSON.parse(fs.readFileSync(file))
+  const { photos } = catalog
+  const ids = new Set(photos.map((p) => p.id))
+  if (
+    ids.size !== photos.length ||
+    photos.some((p) => !Number.isSafeInteger(p.id))
+  )
+    throw Error('Invalid archive IDs')
+  const dir = path.join(root, 'photos/other')
+  const names = fs
+    .readdirSync(dir)
+    .filter((n) => /\.(avif|webp|png|jpe?g)$/i.test(n))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  const hashes = new Map()
+  const seen = new Set()
+  const pending = []
+  let next = Math.max(0, ...ids) + 1
+  for (const name of names) {
+    const src = 'photos/other/' + name
+    const data = fs.readFileSync(path.join(root, src))
+    const sha256 = createHash('sha256').update(data).digest('hex')
+    if (hashes.has(sha256))
+      throw Error('Duplicate: ' + src + ' and ' + hashes.get(sha256))
+    hashes.set(sha256, src)
+    let p =
+      photos.find((p) => p.sha256 === sha256) ||
+      photos.find((p) => p.src === src)
+    if (!p) {
+      p = { id: next++, title: path.parse(name).name }
+      photos.push(p)
+    }
+    if (p.sha256 && p.sha256 !== sha256) throw Error('Original changed: ' + src)
+    const meta = await sharp(data).metadata()
+    const { width, height } = meta.autoOrient
+    const ex =
+      meta.exif &&
+      (await exifr.parse(data, {
+        pick: [
+          'DateTimeOriginal',
+          'FNumber',
+          'ExposureTime',
+          'ISO',
+          'FocalLength',
+        ],
+        reviveValues: false,
+      }))
+    if (ex) {
+      const {
+        DateTimeOriginal: date,
+        FNumber: f,
+        ExposureTime: t,
+        ISO,
+        FocalLength: mm,
+      } = ex
+      if (/^\d{4}:\d\d:\d\d/.test(date))
+        p.captured ??= date.slice(0, 10).replaceAll(':', '-')
+      p.exif ??= [
+        mm && mm + 'mm',
+        f && 'f/' + f,
+        t && t + 's',
+        ISO && 'ISO ' + ISO,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    }
+    Object.assign(p, { src, sha256, width, height })
+    seen.add(p.id)
+    pending.push(p)
   }
+  for (const p of photos)
+    if (!seen.has(p.id)) throw Error('Missing original: ' + p.src)
+  const out = path.join(root, 'images')
+  fs.mkdirSync(out, { recursive: true })
+  for (const p of pending) {
+    for (const size of [600, 1440]) {
+      for (const format of ['webp', 'avif']) {
+        const dest = path.join(out, p.id + '-' + size + '.' + format)
+        if (fs.existsSync(dest)) continue
+        await sharp(path.join(root, p.src))
+          .rotate()
+          .resize({ width: size, withoutEnlargement: true })
+          .toFormat(format, { quality: format === 'avif' ? 62 : 86, effort: 3 })
+          .toFile(dest + '.tmp')
+        fs.renameSync(dest + '.tmp', dest)
+      }
+    }
+  }
+  fs.writeFileSync(file + '.tmp', JSON.stringify(catalog, null, 2) + '\n')
+  fs.renameSync(file + '.tmp', file)
+  fs.writeFileSync(
+    path.join(root, 'SHA256SUMS'),
+    photos.map((p) => p.sha256 + '  ' + p.src + '\n').join(''),
+  )
+  console.log(
+    photos.length +
+      ' unique originals, ' +
+      photos.filter((p) => !p.captured).length +
+      ' undated. Checksums in SHA256SUMS',
+  )
 }
-
-// 2. Scan photos/other directory for image files
-const validExts = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
-const files = fs.readdirSync(PHOTOS_DIR).filter(file => {
-  const ext = path.extname(file).toLowerCase();
-  return validExts.includes(ext);
-});
-
-// Natural sort order (post1.jpg, post2.jpg, ... post45.jpeg)
-files.sort((a, b) => {
-  const numA = parseInt(a.replace(/\D/g, ''), 10) || 0;
-  const numB = parseInt(b.replace(/\D/g, ''), 10) || 0;
-  return numA - numB;
-});
-
-console.log(`Found ${files.length} image files in photos/other`);
-
-// 3. Rebuild sequential photos catalog
-const categories = ['landscape', 'nature', 'atmosphere'];
-const exifs = [
-  '24mm · f/2.8 · 1/250s · ISO 100',
-  '50mm · f/1.4 · 1/500s · ISO 50',
-  '35mm · f/2.0 · 1/320s · ISO 100',
-  '85mm · f/1.8 · 1/400s · ISO 64',
-  '50mm · f/2.8 · 1/200s · ISO 100',
-];
-
-const updatedPhotos = files.map((file, idx) => {
-  const num = String(idx + 1).padStart(2, '0');
-  const existing = currentData.photos.find(p => p.src.includes(file));
-  
-  return {
-    id: idx + 1,
-    src: `photos/other/${file}`,
-    title: `Gaddamunugu Frame ${num}`,
-    category: existing ? existing.category : categories[idx % categories.length],
-    location: 'Gaddamunugu, India',
-    exif: existing ? existing.exif : exifs[idx % exifs.length],
-    year: '2025',
-    edition: 'Gaddamunugu Archive'
-  };
-});
-
-// 4. Save updated photos.json
-const output = { photos: updatedPhotos };
-fs.writeFileSync(JSON_FILE, JSON.stringify(output, null, 2), 'utf8');
-
-console.log(`✅ Successfully synced ${updatedPhotos.length} photos into photos.json`);
+module.exports = sync
+if (require.main === module)
+  sync(path.resolve(__dirname, '..')).catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
