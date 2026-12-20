@@ -2,8 +2,8 @@ const cacheName = 'lens-of-uday-v1'
 const shell = [
   './',
   'index.html',
-  'style.css',
-  'app.js',
+  'style.css?v=ig2',
+  'app.js?v=ig2',
   'photos.json',
   'images/2-1440.webp',
   'assets/geist-latin-wght-normal.woff2',
@@ -30,7 +30,10 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(cacheName)
       try {
-        const response = await fetch(req)
+        const response = await fetch(
+          req,
+          req.mode === 'navigate' ? { cache: 'no-cache' } : {},
+        )
         if (response.ok && response.status === 200)
           await cache.put(req, response.clone()).catch(() => {})
         return response

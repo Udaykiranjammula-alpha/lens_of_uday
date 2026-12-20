@@ -706,6 +706,13 @@ function initEssay() {
 }
 
 // Instagram posts remain separate from the permanent, numbered archive.
+// The HTML previews survive a blocked feed or a mismatched cached script.
+const previews = new Map(
+  [...document.querySelectorAll('#albums [data-photo]')].map((img) => [
+    img.dataset.photo,
+    img.src,
+  ]),
+)
 function album(post) {
   if (
     post.visibility === 'hidden' ||
@@ -715,8 +722,11 @@ function album(post) {
   const items = post.children?.length ? post.children : [post]
   const urls = items
     .filter((item) => item.mediaType === 'IMAGE')
-    .map((item) => item.sizes?.medium?.mediaUrl || item.mediaUrl)
-    .filter((url) => /^https:\/\//.test(url))
+    .map((item) => ({
+      url: item.sizes?.medium?.mediaUrl || item.mediaUrl,
+      preview: previews.get(String(item.id)),
+    }))
+    .filter((item) => item.preview || /^https:\/\//.test(item.url))
   if (!urls.length) return
   const figure = element('figure', '')
   const photo = new Image()
@@ -754,8 +764,18 @@ function album(post) {
       (index + 1) +
       ' of ' +
       urls.length
-    photo.src = urls[index]
+    photo.hidden = false
+    photo.src = urls[index].preview || urls[index].url
     count.textContent = index + 1 + ' / ' + urls.length
+  }
+  photo.onerror = () => {
+    const preview = urls[0].preview
+    if (preview && photo.src !== preview) {
+      move(-index)
+    } else {
+      photo.hidden = true
+    }
+    source.textContent = 'Open album on Instagram'
   }
   if (urls.length > 1) {
     caption.append(count)
@@ -793,13 +813,17 @@ async function refreshInstagram() {
   pendingFeed = true
   lastCheck = Date.now()
   const notice = $('#feedNotice')
+  const retry = $('#retryFeed')
+  retry.hidden = true
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
   try {
     const response = await fetch(
       'https://feeds.behold.so/T76f21mAAeVJhrmPfFWS',
       {
         cache: 'no-store',
         credentials: 'omit',
-        signal: AbortSignal.timeout(15000),
+        signal: controller.signal,
       },
     )
     if (!response.ok) throw Error('Feed unavailable')
@@ -818,11 +842,16 @@ async function refreshInstagram() {
     notice.textContent = 'No recent photographs available.'
   } catch {
     notice.hidden = false
-    notice.textContent =
-      'Could not refresh photos. Visit @lensofuday on Instagram for the latest posts.'
+    notice.textContent = 'Instagram could not refresh. Showing saved previews.'
+    retry.hidden = false
   } finally {
+    clearTimeout(timeout)
     pendingFeed = false
   }
+}
+$('#retryFeed').onclick = () => {
+  lastCheck = 0
+  refreshInstagram()
 }
 refreshInstagram()
 setInterval(refreshInstagram, refreshInterval)
