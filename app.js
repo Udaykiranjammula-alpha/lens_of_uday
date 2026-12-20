@@ -244,28 +244,181 @@ function swipe(node, onSlide) {
     { passive: true },
   )
 }
+// Curated subject tags stay attached to the permanent frame numbers.
+const subjects = [
+  [
+    'Sunsets',
+    16,
+    [12, 13, 14, 15, 16, 17, 30, 31, 32, 34, 40, 41, 42, 43, 44, 45],
+    'evening dusk sundown',
+  ],
+  ['Trains', 23, [19, 20, 22, 23, 24, 25], 'railway rail carriages'],
+  ['Palms', 9, [6, 7, 8, 9, 11, 17, 18, 20, 21, 27, 28, 30, 32], 'palm trees'],
+  ['Storms', 2, [1, 2, 3, 4, 5, 28, 32, 33, 34], 'rain monsoon'],
+  [
+    'Fields',
+    27,
+    [6, 7, 11, 19, 20, 21, 22, 23, 24, 26, 27, 36],
+    'farmland crops',
+  ],
+  ['Roads', 4, [1, 2, 3, 4, 5, 35, 36], 'road path tracks'],
+  [
+    'Hills',
+    12,
+    [6, 9, 10, 12, 16, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 36, 38],
+    'ridge hills',
+  ],
+  ['Blue hour', 44, [1, 3, 4, 40, 41, 42, 43, 44, 45], 'twilight night'],
+]
+const finder = $('#finder')
+const query = $('#findQuery')
+const results = $('#findResults')
+const search = $('#search')
+const indexText = new Map()
+function matched(words, photo) {
+  if (words.length === 1 && /^\d{1,2}$/.test(words[0]))
+    return photo.id === Number(words[0])
+  return words.every((word) => indexText.get(photo.id).includes(word))
+}
+function tokens(value) {
+  return value.toLowerCase().trim().split(/\s+/)
+}
+function initSearch() {
+  for (const p of photos) {
+    const tags = subjects
+      .filter(([, , ids]) => ids.includes(p.id))
+      .map(([name, , , aliases]) => name + ' ' + aliases)
+    indexText.set(
+      p.id,
+      [
+        p.title,
+        p.alt,
+        p.story,
+        p.location,
+        p.captured,
+        chapters.find((c) => c[0] === p.collection)?.[1],
+        pad(p.id),
+        ...tags,
+      ]
+        .join(' ')
+        .toLowerCase(),
+    )
+  }
+  for (const name of ['', ...subjects.map((s) => s[0])]) {
+    const b = element('button', name || 'All')
+    b.dataset.topic = name
+    b.onclick = () => {
+      search.value = name
+      filters()
+      b.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'instant',
+      })
+    }
+    $('#subjects').append(b)
+  }
+  $('#findPhotos').disabled = false
+}
+function showResults() {
+  const text = query.value.trim()
+  const words = tokens(text)
+  const matches = photos.filter((p) => matched(words, p))
+  $('#findStatus').textContent = text
+    ? matches.length + (matches.length === 1 ? ' photograph' : ' photographs')
+    : 'Browse by subject'
+  $('#clearFind').hidden = !text
+  results.replaceChildren()
+  results.classList.toggle('topics', !text)
+  results.scrollTop = 0
+  function tile(photo, name, action) {
+    const button = element('button', '')
+    const img = new Image()
+    img.loading = 'lazy'
+    img.src = image(photo, 600)
+    img.alt = ''
+    button.append(img, element('span', name))
+    button.onclick = action
+    results.append(button)
+  }
+  if (!text) {
+    for (const [title, id] of subjects) {
+      const photo = byId(id)
+      if (photo)
+        tile(photo, title, () => {
+          query.value = title
+          showResults()
+          $('#clearFind').focus({ preventScroll: true })
+        })
+    }
+    return
+  }
+  if (!matches.length) {
+    results.append(
+      element('p', 'No matches. Try “sunset”, “train” or “palms”.'),
+    )
+  }
+  for (const photo of matches) {
+    tile(photo, photo.title, () => {
+      returnList = list
+      list = matches
+      open(photo)
+    })
+  }
+}
+function openFinder() {
+  if (!photos.length || document.querySelector('dialog[open]')) return
+  if (document.body.classList.contains('menuOpen')) {
+    menu(false)
+    $('#menu').focus({ preventScroll: true })
+  }
+  query.value = ''
+  finder.showModal()
+  showResults()
+  query.focus()
+}
+finder.onclose = () => {
+  if (location.hash === '#saved' && !viewer.open) filters()
+}
+$('#findPhotos').onclick = openFinder
+$('#dismissFind').onclick = () => finder.close()
+$('#clearFind').onclick = () => {
+  query.value = ''
+  showResults()
+  query.focus()
+}
+query.oninput = showResults
+query.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing && query.value.trim()) {
+    e.preventDefault()
+    results.querySelector('button')?.click()
+  }
+}
+document.addEventListener('keydown', (e) => {
+  if (
+    e.key !== '/' ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    e.target.matches('input,textarea,select,[contenteditable]')
+  )
+    return
+  e.preventDefault()
+  openFinder()
+})
 function filters() {
   const [, slug] = location.hash.split('/')
   const group =
     location.hash.startsWith('#collection/') &&
     chapters.find((c) => c[0] === slug)
   const favorites = location.hash === '#saved'
-  const words = $('#search').value.trim().toLowerCase().split(/\s+/)
-  function matches(p) {
-    if (!words[0]) return true
-    const fields = [
-      p.title,
-      p.alt,
-      p.story,
-      p.location,
-      p.captured,
-      chapters.find((c) => c[0] === p.collection)?.[1],
-      pad(p.id),
-    ]
-      .join(' ')
-      .toLowerCase()
-    return words.every((word) => fields.includes(word))
-  }
+  const words = tokens(search.value)
+  $('#subjects').hidden = !!group || favorites
+  for (const b of $('#subjects').children)
+    b.setAttribute(
+      'aria-pressed',
+      b.dataset.topic.toLowerCase() === search.value.trim().toLowerCase(),
+    )
   const year = $('#year').value,
     season = $('#season').value
   $('#heading').dataset.year = year
@@ -280,7 +433,7 @@ function filters() {
   $('#description').textContent = group ? group[3] : ''
   list = photos.filter(
     (p) =>
-      matches(p) &&
+      matched(words, p) &&
       (!season || season === p.season) &&
       (!favorites || saved.has(p.id)) &&
       (!group || p.collection === slug) &&
@@ -300,12 +453,23 @@ function filters() {
   const grid = $('#grid')
   grid.classList.toggle('empty', !list.length)
   grid.replaceChildren()
-  if (!list.length)
+  if (!list.length) {
     grid.textContent = words[0]
       ? 'No photographs match this search. Try “palms”, “train” or “sunset”.'
       : favorites
         ? 'No saved photographs here yet. Open a photograph and choose Save.'
-        : 'No photographs for this year.'
+        : 'No photographs match these filters.'
+    if (words[0] || season || year) {
+      const reset = element('button', 'Clear filters')
+      reset.onclick = () => {
+        search.value = $('#year').value = $('#season').value = ''
+        $('#subjects').scrollLeft = 0
+        filters()
+        search.focus()
+      }
+      grid.append(reset)
+    }
+  }
   for (const p of list) {
     const button = element('button', '', 'openPrint'),
       picture = document.createElement('picture'),
@@ -367,8 +531,10 @@ function route() {
   }
   if (tableView.open) tableView.close()
   if (journal.open) journal.close()
+  if (finder.open) finder.close()
   const hash = location.hash
   $('#search').value = $('#year').value = $('#season').value = ''
+  $('#subjects').scrollLeft = 0
   filters()
   if (hash === '#museum' || hash.startsWith('#museum/')) {
     open(byId(hash.split('/')[1]) || byId(2), 'museum', true)
@@ -587,6 +753,7 @@ function close() {
     list = returnList
     returnList = null
   }
+  if (finder.open) return
   if (origin === '#saved') filters()
   else if (
     list === photos &&
@@ -771,6 +938,10 @@ function layout(compact) {
 }
 $('#tiles').onclick = () => layout(true)
 $('#prints').onclick = () => layout(false)
+$('#backToFilters').onclick = () => {
+  $('#archive').scrollIntoView()
+  search.focus({ preventScroll: true })
+}
 $('#search').oninput = filters
 $('#search').onkeydown = (e) => {
   if (e.key === 'Enter' && list.length) $('#grid .openPrint').focus()
@@ -786,6 +957,9 @@ addEventListener(
       document.querySelector('dialog[open]')
     )
       return
+    const bounds = $('#grid').getBoundingClientRect()
+    $('#backToFilters').hidden =
+      bounds.top > -100 || bounds.bottom < innerHeight * 0.55
     if (scrollY < innerHeight * 0.7) masthead.classList.remove('returning')
     else if (Math.abs(scrollY - lastY) > 8)
       masthead.classList.toggle('returning', scrollY < lastY)
@@ -905,6 +1079,7 @@ function initGalleryEntrance() {
 }
 async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
+  initSearch()
   for (const [index, [slug, title]] of chapters.entries()) {
     $('#collection').add(new Option(title, slug))
     if (photos.some((p) => p.collection === slug))

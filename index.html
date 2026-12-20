@@ -38,8 +38,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition10" />
-    <script type="module" src="app.js?v=edition10"></script>
+    <link rel="stylesheet" href="style.css?v=edition11" />
+    <script type="module" src="app.js?v=edition11"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -95,6 +95,28 @@
             <a href="#about"
               ><img alt="" loading="lazy" src="images/16-600.webp" />About</a
             >
+            <button
+              id="findPhotos"
+              aria-label="Find photographs"
+              aria-haspopup="dialog"
+              title="Find photographs (/)"
+              disabled
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <span>Find photographs</span>
+            </button>
           </nav>
           <button id="lighting" aria-label="Dark mode" aria-pressed="false">
             <svg
@@ -482,6 +504,7 @@
               autocomplete="off"
           /></label>
         </div>
+        <div id="subjects" role="group" aria-label="Browse by subject"></div>
         <div class="tools">
           <div class="filterGroup">
             <select id="collection" aria-label="Collection">
@@ -506,6 +529,19 @@
         </div>
         <p role="status" id="progress"></p>
         <div id="grid" class="mosaic"></div>
+        <button id="backToFilters" hidden>
+          <svg
+            viewBox="0 0 18 18"
+            height="16"
+            width="16"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M9 17V2M2 9l7-7 7 7" /></svg
+          >Filters
+        </button>
         <a id="nextCollection" hidden>
           <img alt="" loading="lazy" />
           <span>Next collection</span>
@@ -565,6 +601,40 @@
         <span>© Udaykiran Jammula</span><span>Gaddamunugu, India</span>
       </div>
     </footer>
+    <dialog id="finder" aria-labelledby="findTitle">
+      <div class="findBar">
+        <h2 id="findTitle">Find a <em>photograph</em></h2>
+        <button id="dismissFind" aria-label="Close search">×</button>
+      </div>
+      <label class="findInput">
+        <svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+        <input
+          id="findQuery"
+          type="search"
+          placeholder="Search by subject, title or number"
+          aria-label="Search all photographs"
+          autocomplete="off"
+          autofocus
+        />
+      </label>
+      <div class="findBar">
+        <span id="findStatus" class="label" role="status"></span>
+        <button id="clearFind" hidden>All subjects</button>
+      </div>
+      <div id="findResults"></div>
+    </dialog>
     <dialog
       id="essay"
       aria-label="A village through my eyes, a one minute photographic essay"
