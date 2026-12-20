@@ -1107,6 +1107,7 @@ async function start() {
     $('#filmstrip').append(frame)
     $('#covers').append(collectionCard(index, quantity))
   }
+  showStudy(0)
   $('#land img').alt = currentCover().alt || currentCover().title
   updateCompanion()
   $('#expandCover').disabled = false
@@ -1179,39 +1180,79 @@ const studies = [
   [12, 31, 16],
   [44, 43, 40],
 ]
+function showStudy(index, focus = false) {
+  const cards = $('#covers').children
+  for (const [i, card] of [...cards].entries()) {
+    const selected = i === index
+    card.classList.toggle('selected', selected)
+    card.querySelector('.spine').hidden = selected
+    card.querySelector('.studyDetail').hidden = !selected
+  }
+  if (!focus) return
+  const card = cards[index]
+  card.querySelector('.studyCaption').focus({ preventScroll: true })
+  const rect = card.getBoundingClientRect()
+  if (rect.top < 78 || rect.bottom > innerHeight)
+    card.scrollIntoView({
+      block: 'center',
+      behavior: reduced.matches ? 'instant' : 'smooth',
+    })
+}
+
 function collectionCard(index, quantity) {
-  const [slug, title] = chapters[index]
+  const [slug, title, , story] = chapters[index]
   const card = element('article', '')
   const prints = studies[index].map(byId).filter(Boolean)
-  const preview = element('a', '', 'study')
-  preview.href = '#collection/' + slug
-  preview.setAttribute('aria-label', 'Open ' + title)
+  const number = pad(index + 1)
+  const spine = element('button', '', 'spine')
+  spine.append(
+    element('span', number, 'ordinal'),
+    element('span', title, 'spineTitle'),
+  )
+  spine.setAttribute('aria-label', 'Preview chapter ' + number + ' · ' + title)
+  spine.onclick = () => showStudy(index, true)
   const imageEl = new Image()
   imageEl.loading = 'lazy'
   imageEl.alt = ''
-  preview.append(imageEl)
-  const order = element('span', pad(index + 1), 'ordinal')
+  imageEl.className = 'plate'
+  imageEl.sizes = '(max-width:880px) 92vw, 53vw'
+  const detail = element('div', '', 'studyDetail')
   const expand = element('button', '', 'expandStudy')
   expand.append($('#expandCover svg').cloneNode(true))
-  preview.append(order)
   const pages = element('div', '', 'pages')
   const caption = element('a', '', 'studyCaption')
-  caption.href = preview.href
-  caption.tabIndex = -1
-  caption.append(element('span', title, 'outbound'), element('small', quantity))
+  caption.href = '#collection/' + slug
+  caption.append(
+    element('span', title, 'studyTitle'),
+    element('span', story, 'studyStory'),
+    element('span', 'View chapter', 'outbound'),
+  )
+  const kicker = element(
+    'span',
+    'Chapter ' + number + '  ·  ' + quantity,
+    'studyNumber',
+  )
+  detail.append(kicker, caption, expand, pages)
   let active = 0
   function select(n) {
     active = (n + prints.length) % prints.length
     const photo = prints[active]
-    imageEl.src = image(photo, index < 2 ? 1440 : 600)
+    imageEl.srcset =
+      image(photo, 600) + ' 600w, ' + image(photo, 1440) + ' 1440w'
+    imageEl.src = image(photo, 1440)
     expand.setAttribute('aria-label', 'View photograph · ' + photo.title)
     for (const [i, item] of [...pages.children].entries())
       item.setAttribute('aria-pressed', i === active)
-    if (!reduced.matches)
+    if (!reduced.matches && card.isConnected)
       imageEl.animate([{ opacity: 0.55 }, { opacity: 1 }], 320)
   }
   prints.forEach((photo, i) => {
     const page = element('button', '')
+    const thumbnail = new Image()
+    thumbnail.alt = ''
+    thumbnail.loading = 'lazy'
+    thumbnail.src = image(photo, 600)
+    page.append(thumbnail)
     page.setAttribute('aria-label', 'Preview ' + photo.title)
     page.onclick = () => select(i)
     pages.append(page)
@@ -1221,15 +1262,37 @@ function collectionCard(index, quantity) {
     list = photos.filter((photo) => photo.collection === slug)
     open(prints[active])
   }
-  swipe(preview, (dir) => select(active + dir))
+  swipe(detail, (dir) => select(active + dir))
   card.onkeydown = (event) => {
+    if (
+      event.target !== spine &&
+      ['ArrowLeft', 'ArrowRight'].includes(event.key)
+    )
+      return
+    const direction = {
+      ArrowLeft: -1,
+      ArrowUp: -1,
+      ArrowRight: 1,
+      ArrowDown: 1,
+    }[event.key]
+    if (!direction) return
+    event.preventDefault()
+    const next =
+      $('#covers').children[
+        (index + direction + chapters.length) % chapters.length
+      ]
+    next
+      .querySelector('.spine:not([hidden]), .studyDetail:not([hidden]) a')
+      .focus()
+  }
+  detail.onkeydown = (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
     event.preventDefault()
     select(active + (event.key === 'ArrowRight' ? 1 : -1))
     if (pages.contains(event.target))
       pages.children[active].focus({ preventScroll: true })
   }
-  card.append(preview, expand, pages, caption)
+  card.append(imageEl, spine, detail)
   select(0)
   return card
 }

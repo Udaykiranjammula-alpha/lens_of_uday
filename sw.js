@@ -2,8 +2,8 @@ const cacheName = 'lens-of-uday-v1'
 const shell = [
   './',
   'index.html',
-  'style.css?v=edition12',
-  'app.js?v=edition12',
+  'style.css?v=edition13',
+  'app.js?v=edition13',
   'photos.json',
   'postcard.js?v=vol2',
   'images/32-1440.webp',

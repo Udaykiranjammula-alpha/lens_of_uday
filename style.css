@@ -391,6 +391,7 @@ canvas {
   background: var(--paper);
   color: #25241e;
   padding-block: clamp(54px, 7vw, 126px);
+  scroll-margin-top: 24px;
 }
 .collectionHead {
   display: flex;
@@ -407,8 +408,7 @@ canvas {
   color: #876338;
   white-space: nowrap;
 }
-.collectionHead .label,
-#covers small {
+.collectionHead .label {
   color: #73552f;
 }
 .collectionHead > a {
@@ -417,184 +417,331 @@ canvas {
   border-bottom: 1px solid #948570;
   padding: 12px 0;
 }
-#collections a:not(.study):hover {
+.collectionHead a:hover {
   color: #876338;
 }
 #collections :focus-visible {
   outline-color: #97652b;
 }
 #covers {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(32px, 3.5vw, 64px) 1.7vw;
+  display: flex;
+  gap: clamp(8px, 1vw, 20px);
+  height: clamp(460px, 58svh, 760px);
+  --inset: clamp(22px, 2.6vw, 52px);
 }
 #covers article {
-  grid-column: span 2;
-  position: relative;
-}
-#covers article:nth-child(-n + 2) {
-  grid-column: span 3;
-}
-.study {
-  display: block;
-  width: 100%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #211f1b;
+  border-radius: 12px;
+  flex: 1 1 0;
+  min-width: 0;
+  background: #1d2529;
   color: white;
-  border-radius: 6px;
-  aspect-ratio: 1.3;
-  touch-action: pan-y pinch-zoom;
 }
-#covers article:nth-child(-n + 2) .study {
-  aspect-ratio: 1.75;
+#covers article.selected {
+  flex-grow: 6;
 }
-.study img,
-.study:after {
-  width: 100%;
-  height: 100%;
+#covers .plate,
+#covers article:after,
+.spine,
+.studyDetail {
   position: absolute;
   inset: 0;
-  object-fit: cover;
-  z-index: -1;
+  width: 100%;
+  height: 100%;
 }
-.study:after {
+#covers .plate {
+  object-fit: cover;
+  z-index: -2;
+}
+#covers article:after {
   content: '';
+  z-index: -1;
+  background: linear-gradient(#080d1866, transparent 27%, #04080ee6);
+}
+#covers .selected:after {
   background: linear-gradient(
-    #090e1c48,
-    transparent 28%,
-    transparent 68%,
-    #090c1799
+    #030d1a94,
+    transparent 26%,
+    #030b1633 43%,
+    #020811ee
   );
 }
-.study img {
-  transition: scale 0.65s;
-}
-@media (hover: hover) {
-  .study:hover img {
-    scale: 1.04;
-  }
-}
-.ordinal {
-  position: absolute;
-  top: 16px;
-}
-.ordinal {
-  left: 18px;
-  font: 14px Mono;
-  letter-spacing: 0.06em;
-  text-shadow: 0 1px 3px #0008;
-}
-
-.expandStudy {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: white;
-  background: #07112166;
-  backdrop-filter: blur(8px);
-}
-.expandStudy:hover {
-  background: #071121aa;
-}
-#covers .expandStudy:focus-visible,
-#covers .pages button:focus-visible {
-  outline-color: white;
-}
-
-.pages {
-  position: relative;
-  margin: -48px auto 4px;
+.spine {
   display: flex;
-  width: fit-content;
+  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 30px 0;
+  gap: 15px;
+  text-shadow: 0 2px 8px #000;
 }
-.pages button {
-  width: 44px;
+.ordinal,
+.studyNumber {
+  font: 12px Mono;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.ordinal {
+  border: 1px solid #fffa;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
+  background: #1116;
 }
-.pages button:before {
-  content: '';
-  height: 3px;
-  width: 38px;
-  background: #fffa;
-  border-radius: 4px;
+.spineTitle {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: clamp(25px, 2.45vw, 46px) / 1 Display;
+  letter-spacing: -0.035em;
 }
-.pages button[aria-pressed='true']:before {
-  background: #ffe3a4;
-  height: 5px;
+#covers .spine:hover {
+  color: white;
+  background: #ffffff13;
 }
-.pages button:hover:before {
-  background: white;
+#covers .spine:hover .ordinal {
+  background: var(--paper);
+  color: #171715;
+  text-shadow: none;
+}
+.studyDetail {
+  touch-action: pan-y pinch-zoom;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: start;
+  padding: var(--inset);
+  gap: 22px;
+}
+.studyNumber {
+  position: absolute;
+  top: 30px;
+  left: var(--inset);
+  text-shadow: 0 1px 5px #000;
 }
 #covers .studyCaption {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 15px 0 0;
-  font: clamp(25px, 2.5vw, 55px) / 1.05 Display;
-  letter-spacing: -0.04em;
+  align-items: start;
+  gap: 14px;
+  color: white;
+  text-shadow: 0 2px 10px #0008;
 }
-#covers .studyCaption span {
-  width: 100%;
+.studyTitle {
+  font: clamp(44px, 4.4vw, 96px) / 0.99 Display;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.studyStory {
+  font: clamp(14px, 1.08vw, 19px) / 1.5 Geist;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+.studyCaption .outbound {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  font: 500 14px Geist;
+  background: var(--paper);
+  color: #161916;
+  border-radius: 28px;
+  padding: 0 20px;
+  min-height: 46px;
+  text-shadow: none;
+  margin-top: 6px;
 }
-#covers .studyCaption span:after {
-  width: 16px;
-  height: 16px;
-  flex: none;
+.studyCaption:hover .outbound {
+  background: #ffdda6;
 }
-#covers small {
-  font: 11px Mono;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
+.expandStudy {
+  position: absolute;
+  right: 18px;
+  top: 15px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #fff8;
+  background: #10172255;
+  backdrop-filter: blur(8px);
 }
-@media (max-width: 900px) {
+#covers :focus-visible {
+  outline-color: white;
+  outline-offset: -3px;
+}
+#covers .pages {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  bottom: var(--inset);
+  right: var(--inset);
+}
+.pages button {
+  width: clamp(54px, 4.7vw, 88px);
+  height: clamp(44px, 3.4vw, 66px);
+  border-radius: 7px;
+  border: 1px solid transparent;
+  padding: 3px;
+}
+.pages img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+.pages button[aria-pressed='true'] {
+  border-color: #ffdfa4;
+}
+.pages button:hover {
+  border-color: white;
+}
+@media (min-width: 881px) and (prefers-reduced-motion: no-preference) {
+  #covers article {
+    transition: flex-grow 0.6s cubic-bezier(0.2, 0.75, 0.19, 1);
+  }
+  .studyDetail {
+    animation: unfold 0.6s both;
+  }
+  @keyframes unfold {
+    0%,
+    50% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 880px) {
   #covers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 3vw;
+    flex-direction: column;
+    height: auto;
+    --inset: 22px;
   }
-  #covers article:nth-child(n) {
-    grid-column: span 1;
+  #covers article {
+    flex: none;
+    height: 78px;
   }
-  #covers article:first-child {
-    grid-column: span 2;
+  #covers article.selected {
+    flex: none;
+    height: clamp(400px, 58svh, 560px);
   }
-  #covers article:nth-child(n + 2) .study {
-    aspect-ratio: 1.35;
+  #covers article:not(.selected):after {
+    background: linear-gradient(90deg, #07111bda, #02091570);
+  }
+  .spine {
+    flex-direction: row;
+    justify-content: start;
+    padding: 0 20px;
+  }
+  .spineTitle {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: clamp(24px, 5.8vw, 36px);
+  }
+  .spine:after {
+    content: '+';
+    margin-left: auto;
+    font: 24px Geist;
   }
   .collectionHead {
-    display: block;
+    align-items: start;
   }
-  .collectionHead > a {
-    display: inline-block;
-    margin-top: 12px;
+  .collectionHead h2 {
+    font-size: clamp(42px, 8vw, 64px);
+  }
+  .studyTitle {
+    font-size: clamp(38px, 8vw, 60px);
+  }
+  .studyStory {
+    font-size: 14px;
+  }
+  .studyNumber {
+    font-size: 11px;
   }
 }
 @media (max-width: 600px) {
-  .collectionHead h2 {
-    font-size: clamp(40px, 13vw, 76px);
+  .collectionHead {
+    display: block;
+    position: relative;
+    margin-bottom: 22px;
   }
   .collectionHead em {
     display: block;
   }
-  #covers {
-    display: flex;
-    flex-direction: column;
+  .collectionHead h2 {
+    font-size: clamp(42px, 12vw, 72px);
   }
-  #covers article:nth-child(n) .study {
-    aspect-ratio: 1.45;
+  .collectionHead > a {
+    display: inline-block;
+    margin-top: 6px;
+    padding-block: 9px;
+  }
+  #covers {
+    --inset: 18px;
+  }
+  #covers article {
+    height: 68px;
+  }
+  .spine {
+    gap: 12px;
+    padding: 0 14px;
+  }
+  .ordinal {
+    width: 32px;
+    height: 32px;
+    font-size: 10px;
+  }
+  .studyDetail {
+    gap: 16px;
+  }
+  #covers .pages {
+    gap: 2px;
+  }
+  .pages button {
+    width: clamp(44px, 13vw, 56px);
   }
   #covers .studyCaption {
-    font-size: clamp(26px, 7.4vw, 36px);
+    gap: 10px;
+  }
+  .studyCaption .outbound {
+    font-size: 13px;
+    padding: 0 14px;
+    min-height: 44px;
+    margin-top: 6px;
+    gap: 2px;
+  }
+  .studyNumber {
+    letter-spacing: 0.07em;
+  }
+  #covers .selected:after {
+    background: linear-gradient(
+      #030d1a94,
+      transparent 21%,
+      #030b1655 38%,
+      #020811f5
+    );
+  }
+}
+@media (max-width: 350px) {
+  #covers {
+    --inset: 12px;
+  }
+  .studyCaption .outbound {
+    padding: 0 10px;
+  }
+  .studyCaption .outbound:after {
+    display: none;
+  }
+  .spineTitle {
+    font-size: 22px;
+  }
+  .spine {
+    gap: 8px;
   }
 }
 #essay {
@@ -4103,8 +4250,39 @@ html:not(.night) .chapterMark,
 .night #expandCover {
   position: static;
 }
-.night .reel span {
-  display: block;
+.browseChapters {
+  display: none;
+}
+@media (min-height: 611px) and (min-width: 961px),
+  (orientation: portrait) and (max-width: 760px) {
+  .night .reel span {
+    display: none;
+  }
+  .night .browseChapters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font: 14px Geist;
+    color: var(--paper);
+    margin-left: 12px;
+  }
+  .night .browseChapters:hover {
+    color: var(--gold);
+  }
+  .night .browseChapters svg {
+    transition: transform 0.25s;
+  }
+  .night .browseChapters:hover svg {
+    transform: translateY(3px);
+  }
+}
+@media (max-width: 360px) {
+  .night .browseChapters {
+    margin-left: 0;
+    gap: 6px;
+    font-size: 13px;
+  }
 }
 .night #filmstrip button {
   border: 1px solid transparent;
