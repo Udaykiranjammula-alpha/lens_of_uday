@@ -139,7 +139,7 @@ function element(tag, text, cls) {
 }
 // The first photograph also appears in the initial HTML.
 const reel = [
-  { wide: 32, portrait: 32 },
+  { wide: 2, portrait: 4 },
   { wide: 6, portrait: 9 },
   { wide: 23, portrait: 25 },
   { wide: 16, portrait: 16 },
@@ -158,9 +158,17 @@ function cover(n) {
   transitionPhoto($('#land'), p)
   for (const [i, button] of [...$('#filmstrip').children].entries())
     button.setAttribute('aria-pressed', i === chapter)
-  $('#chapter').textContent =
-    'Collection ' + pad(chapter + 1) + ' / ' + pad(chapters.length)
-  $('#chapterTitle').textContent = title
+  $('#chapter').textContent = pad(chapter + 1)
+  $('.track').style.setProperty(
+    '--progress',
+    ((chapter + 1) / chapters.length) * 100 + '%',
+  )
+  const split = [1, 2, 1, 2, 2][chapter]
+  const words = title.split(' ')
+  $('#chapterTitle').replaceChildren(
+    words.slice(0, split).join(' ') + ' ',
+    element('em', words.slice(split).join(' ')),
+  )
   $('#feature').href = '#collection/' + slug
   if (!reduced.matches)
     $('#chapterTitle').animate(
@@ -230,7 +238,17 @@ function filters() {
   )
   $('#count').textContent =
     pad(list.length) + (list.length === 1 ? ' photograph' : ' photographs')
+  const onward = $('#nextCollection')
+  onward.hidden = !group || !!words[0] || !!year || !!season
+  if (!onward.hidden) {
+    const [nextSlug, nextTitle, id] =
+      chapters[(chapters.indexOf(group) + 1) % chapters.length]
+    onward.href = '#collection/' + nextSlug
+    onward.querySelector('strong').textContent = nextTitle
+    onward.querySelector('img').src = image(byId(id))
+  }
   const grid = $('#grid')
+  grid.classList.toggle('empty', !list.length)
   grid.replaceChildren()
   if (!list.length)
     grid.textContent = words[0]
@@ -251,7 +269,12 @@ function filters() {
     img.alt = p.alt || p.title
     img.src = image(p, 600)
     picture.append(avif, img)
-    button.append(picture, element('small', pad(p.id)), p.title)
+    button.setAttribute('aria-label', pad(p.id) + ' · ' + p.title)
+    button.append(
+      picture,
+      element('small', pad(p.id)),
+      element('span', p.title, 'printTitle'),
+    )
     button.onclick = () => open(p)
     const tile = element('div', '', 'tile')
     const mark = element('button', '', 'bookmark')
@@ -337,8 +360,10 @@ function pan() {
   control('#zoom', zoom === 1 ? 'zoom' : 'fit', zoom === 1 ? 'Zoom' : 'Fit')
 }
 function renderStrip() {
-  const strip = $('#roomStrip')
-  strip.hidden = !museum || list.length < 2
+  const strip = $(museum ? '#roomStrip' : '#printStrip')
+  $(museum ? '#printStrip' : '#roomStrip').hidden = true
+  strip.hidden = lens || list.length < 2
+  const restoreFocus = strip.contains(document.activeElement)
   strip.replaceChildren()
   if (strip.hidden) return
   const index = list.indexOf(current)
@@ -351,14 +376,19 @@ function renderStrip() {
     img.alt = p.title
     img.src = image(p, 600)
     button.setAttribute('aria-current', String(!offset))
+    if (!offset)
+      button.setAttribute('aria-label', museum ? 'View photograph' : 'Zoom in')
     button.append(img)
     button.onclick = () => {
       pause()
       if (offset) step(offset)
-      else $('#mode').click()
+      else if (museum) $('#mode').click()
+      else $('#zoom').click()
     }
     strip.append(button)
   }
+  if (restoreFocus)
+    strip.querySelector('[aria-current=true]')?.focus({ preventScroll: true })
 }
 function display() {
   renderStrip()
@@ -376,7 +406,12 @@ function display() {
   $('#caption strong').textContent = lens ? 'Living Lens' : p.title
   $('#meta').textContent = lens
     ? 'Move across the lens to rotate it'
-    : [p.location, p.captured || 'Undated', p.exif, p.story]
+    : [
+        p.location,
+        p.captured || chapters.find((c) => c[0] === p.collection)?.[1],
+        p.exif,
+        p.story,
+      ]
         .filter(Boolean)
         .join(' · ')
   saveLabel(p)
@@ -677,6 +712,13 @@ document.addEventListener('keydown', (e) => {
   }
 })
 matchMedia('(max-width: 960px)').addEventListener('change', () => menu(false))
+function layout(compact) {
+  $('#grid').classList.toggle('mosaic', compact)
+  $('#tiles').setAttribute('aria-pressed', compact)
+  $('#prints').setAttribute('aria-pressed', !compact)
+}
+$('#tiles').onclick = () => layout(true)
+$('#prints').onclick = () => layout(false)
 $('#search').oninput = filters
 $('#search').onkeydown = (e) => {
   if (e.key === 'Enter' && list.length) $('#grid .openPrint').focus()
@@ -803,6 +845,7 @@ async function start() {
     link.onfocus = () => previewChapter(index)
     $('#covers').append(link)
   }
+  $('#land img').alt = currentCover().alt || currentCover().title
   $('#expandCover').disabled = false
   $('#expandCover').onclick = () => {
     returnList = list
@@ -1460,7 +1503,7 @@ function initTable() {
     const home = !!button.closest('#home')
     if (home)
       button.querySelector('span').textContent =
-        'Explore ' + photos.length + ' frames'
+        'All ' + photos.length + ' photos'
     button.disabled = false
     button.onclick = () => {
       previousList = list

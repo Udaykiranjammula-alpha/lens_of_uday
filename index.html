@@ -11,7 +11,7 @@
     />
     <meta
       property="og:image"
-      content="https://udaykiranjammula-alpha.github.io/lens_of_uday/images/32-1440.webp"
+      content="https://udaykiranjammula-alpha.github.io/lens_of_uday/images/2-1440.webp"
     />
     <meta
       property="og:title"
@@ -29,17 +29,18 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition5" />
-    <script type="module" src="app.js?v=edition5"></script>
+    <link rel="stylesheet" href="style.css?v=edition6" />
+    <script type="module" src="app.js?v=edition6"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
     <main>
       <section id="home">
-        <picture id="land">
+        <picture id="land"
+          ><source media="(orientation:portrait)" srcset="images/4-1440.webp" />
           <img
-            src="images/32-1440.webp"
-            alt="Last light through branches in Gaddamunugu"
+            src="images/2-1440.webp"
+            alt="A bend beneath the clouds in Gaddamunugu"
             fetchpriority="high"
           />
         </picture>
@@ -87,6 +88,25 @@
             <span>Saved</span><small id="savedCount" hidden></small>
           </a>
           <button
+            class="openTable"
+            aria-label="Open light table with all photographs"
+            disabled
+          >
+            <svg
+              viewBox="0 0 20 20"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"
+              /></svg
+            ><span>All photos</span>
+          </button>
+          <button
             id="menu"
             aria-label="Open menu"
             aria-expanded="false"
@@ -98,25 +118,25 @@
         <div class="intro">
           <div class="label byline">
             <svg
-              width="42"
-              height="26"
-              viewBox="0 0 42 26"
-              fill="none"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
               stroke="currentColor"
-              stroke-width="1.3"
+              stroke-width="1.6"
+              fill="none"
               aria-hidden="true"
             >
-              <path
-                d="M1 19h40M7 22h28M14 25h14M11 19a10 10 0 0 1 20 0M21 1v5M12 3l2.5 4.5M5 10l5 3M30 3l-2.5 4.5M37 10l-5 3"
-              />
+              <path d="M12 22C10 20 4 14 4 9a8 8 0 1 1 16 0c0 5-6 11-8 13Z" />
+              <circle cx="12" cy="9" r="2.8" />
             </svg>
-            <span>A photographic archive</span>
+            Gaddamunugu, India
           </div>
-          <h1>Gaddamunugu</h1>
-          <p>A village through the eyes of Udaykiran Jammula</p>
+          <h1 id="chapterTitle" aria-live="polite">
+            Before <em>the Storm</em>
+          </h1>
           <div class="heroActions">
-            <button class="openTable" disabled>
-              <span>Explore the archive</span>
+            <a id="feature" href="#collection/storm"
+              >View collection
               <svg
                 width="21"
                 height="16"
@@ -128,7 +148,7 @@
               >
                 <path d="M0 8h19m-7-7 7 7-7 7" />
               </svg>
-            </button>
+            </a>
             <button id="watch" disabled>
               <svg
                 viewBox="0 0 44 44"
@@ -150,22 +170,20 @@
           </div>
         </div>
         <div class="base">
-          <a id="feature" href="#collection/storm" aria-live="polite">
-            <span id="chapter" class="label">Collection 01 / 05</span>
-            <span id="chapterTitle" class="outbound">Before the Storm</span>
-          </a>
           <div class="reel">
             <button
               class="circle prev"
               aria-label="Previous landscape"
             ></button>
-            <div
-              id="filmstrip"
-              role="group"
-              aria-label="Choose a landscape"
-            ></div>
             <button class="circle next" aria-label="Next landscape"></button>
+            <span id="chapter">01</span><span class="track"></span
+            ><span>05</span>
           </div>
+          <div
+            id="filmstrip"
+            role="group"
+            aria-label="Choose a landscape"
+          ></div>
           <button id="expandCover" aria-label="View full photograph" disabled>
             <span>View photo</span>
             <svg
@@ -346,8 +364,31 @@
         <div class="label" id="count" aria-live="polite">
           The photographic archive
         </div>
+        <div class="viewSwitch" role="group" aria-label="Photo layout">
+          <button
+            id="tiles"
+            aria-label="Grid layout"
+            title="Grid"
+            aria-pressed="true"
+          >
+            <svg viewBox="0 0 20 20">
+              <path d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z" />
+            </svg>
+          </button>
+          <button
+            id="prints"
+            aria-label="Original proportions"
+            title="Original proportions"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 20 20"><path d="M2 2h16v5H2zm0 7h16v9H2z" /></svg>
+          </button>
+        </div>
         <div class="archiveHead">
-          <h2 id="heading">The archive</h2>
+          <div>
+            <h2 id="heading">The archive</h2>
+            <p id="description"></p>
+          </div>
           <label class="searchBox"
             ><svg
               width="20"
@@ -368,7 +409,6 @@
               autocomplete="off"
           /></label>
         </div>
-        <p id="description"></p>
         <div class="tools">
           <div class="filterGroup">
             <select id="collection" aria-label="Collection">
@@ -392,7 +432,12 @@
           </div>
         </div>
         <p role="status" id="progress"></p>
-        <div id="grid"></div>
+        <div id="grid" class="mosaic"></div>
+        <a id="nextCollection" hidden>
+          <img alt="" loading="lazy" />
+          <span>Next collection</span>
+          <strong class="outbound"></strong>
+        </a>
         <noscript
           >Enable JavaScript to browse or
           <a href="photos.json">open the catalog</a>.</noscript
@@ -561,6 +606,12 @@
         <button class="circle prev" aria-label="Previous photograph"></button
         ><button class="circle next" aria-label="Next photograph"></button>
       </div>
+      <div
+        id="printStrip"
+        role="group"
+        aria-label="Nearby photographs"
+        hidden
+      ></div>
       <div id="caption">
         <strong></strong>
         <div id="meta"></div>
