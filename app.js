@@ -96,6 +96,40 @@ let museum = false,
 try {
   saved = new Set(JSON.parse(localStorage.getItem('lou:saved') || '[]'))
 } catch {}
+// Keep icon geometry local so controls also work in the offline archive.
+const glyphs = {
+  bookmark: 'M6 3h12v18l-6-4-6 4z',
+  museum: 'M2 9 12 3l10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M3 21h18',
+  play: 'M6 4 20 12 6 20Z',
+  pause: 'M8 4v16M16 4v16',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  zoom: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5M7 10.5h7m-3.5-3.5v7',
+  fit: 'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
+  share: 'M12 15V3M7 8l5-5 5 5M6 11H4v10h16V11h-2',
+  print: 'M2 5h20v14H2zm1 12 6-6 4 4 3-3 5 5M15 9h1',
+  card: 'M2 5h20v14H2zm11 3v8M5 10h5m-5 4h4m7-6h3v3h-3z',
+}
+function control(selector, icon, label) {
+  const button = $(selector)
+  if (button.dataset.icon === icon && button.textContent === label) return
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', glyphs[icon])
+  svg.append(path)
+  button.dataset.icon = icon
+  button.replaceChildren(svg, element('span', label))
+}
+control('#share', 'share', 'Share')
+control('#favorites', 'bookmark', 'Saved')
+control('#postcard', 'card', 'Postcard')
+control('.archiveModes .openTable', 'grid', 'Light table')
+control('.archiveModes [data-mode="museum"]', 'museum', 'Museum')
+control('.archiveModes [data-mode="cinema"]', 'play', 'Slideshow')
+control('#download', 'download', 'Keep offline')
 const byId = (id) => photos.find((p) => p.id === Number(id))
 function element(tag, text, cls) {
   const node = document.createElement(tag)
@@ -103,18 +137,32 @@ function element(tag, text, cls) {
   if (cls) node.className = cls
   return node
 }
+// Wide and portrait covers for the five chapters, starting at sunset.
+const reel = [
+  { chapter: 3, wide: 16, portrait: 16 },
+  { chapter: 0, wide: 2, portrait: 4 },
+  { chapter: 1, wide: 6, portrait: 9 },
+  { chapter: 2, wide: 23, portrait: 25 },
+  { chapter: 4, wide: 44, portrait: 43 },
+]
 function cover(n) {
   chapter = (n + chapters.length) % chapters.length
-  const [slug, title, id] = chapters[chapter],
-    p = byId(id)
+  if (!photos.length) return
+  const [slug, title] = chapters[reel[chapter].chapter]
+  const p = byId(reel[chapter].wide)
   transitionPhoto($('#land'), p)
   for (const [i, button] of [...$('#filmstrip').children].entries())
     button.setAttribute('aria-pressed', i === chapter)
-  $('#chapter').textContent = 'Chapter ' + pad(chapter + 1)
   $('#chapterTitle').textContent = title
   $('#feature').href = '#collection/' + slug
-  $('#counter').textContent = pad(chapter + 1)
-  $('.track i').style.width = (chapter + 1) * 20 + '%'
+  if (!reduced.matches)
+    $('#chapterTitle').animate(
+      [
+        { opacity: 0, transform: 'translateY(5px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      420,
+    )
 }
 function swipe(node, onSlide) {
   let start
@@ -137,6 +185,22 @@ function filters() {
     location.hash.startsWith('#collection/') &&
     chapters.find((c) => c[0] === slug)
   const favorites = location.hash === '#saved'
+  const words = $('#search').value.trim().toLowerCase().split(/\s+/)
+  function matches(p) {
+    if (!words[0]) return true
+    const fields = [
+      p.title,
+      p.alt,
+      p.story,
+      p.location,
+      p.captured,
+      chapters.find((c) => c[0] === p.collection)?.[1],
+      pad(p.id),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return words.every((word) => fields.includes(word))
+  }
   const year = $('#year').value,
     season = $('#season').value
   $('#heading').dataset.year = year
@@ -151,20 +215,24 @@ function filters() {
   $('#description').textContent = group ? group[3] : ''
   list = photos.filter(
     (p) =>
+      matches(p) &&
       (!season || season === p.season) &&
       (!favorites || saved.has(p.id)) &&
       (!group || p.collection === slug) &&
       (!year || (p.captured?.slice(0, 4) || 'undated') === year),
   )
-  $('#count').textContent = pad(list.length) + ' photographs'
+  $('#count').textContent =
+    pad(list.length) + (list.length === 1 ? ' photograph' : ' photographs')
   const grid = $('#grid')
   grid.replaceChildren()
   if (!list.length)
-    grid.textContent = favorites
-      ? 'No saved photographs here yet. Open a photograph and choose Save.'
-      : 'No photographs for this year.'
+    grid.textContent = words[0]
+      ? 'No photographs match this search. Try “palms”, “train” or “sunset”.'
+      : favorites
+        ? 'No saved photographs here yet. Open a photograph and choose Save.'
+        : 'No photographs for this year.'
   for (const p of list) {
-    const button = element('button', ''),
+    const button = element('button', '', 'openPrint'),
       picture = document.createElement('picture'),
       avif = document.createElement('source')
     avif.type = 'image/avif'
@@ -178,7 +246,26 @@ function filters() {
     picture.append(avif, img)
     button.append(picture, element('small', pad(p.id)), p.title)
     button.onclick = () => open(p)
-    grid.append(button)
+    const tile = element('div', '', 'tile')
+    const mark = element('button', '', 'bookmark')
+    mark.setAttribute('aria-label', 'Save ' + p.title)
+    mark.dataset.photoId = p.id
+    mark.setAttribute('aria-pressed', saved.has(p.id))
+    mark.append($('.saved svg').cloneNode(true))
+    mark.onclick = () => {
+      toggleSave(p)
+      if (favorites) {
+        const i = list.indexOf(p)
+        filters()
+        const remaining = grid.querySelectorAll('.bookmark')
+        ;(
+          remaining[Math.min(i, remaining.length - 1)] || $('#favorites')
+        ).focus({ preventScroll: true })
+      }
+    }
+    tile.style.setProperty('--ratio', p.width / p.height)
+    tile.append(button, mark)
+    grid.append(tile)
   }
   $('#book').hidden = !list.length || !year || year === 'undated'
   $('#download').disabled = !list.length || downloading
@@ -188,6 +275,7 @@ function filters() {
     button.disabled = !list.length
 }
 function route() {
+  menu(false)
   returnList = null
   if ($('#essay').open) $('#essay').close()
   if ($('#printView').open) $('#printView').close()
@@ -200,7 +288,7 @@ function route() {
   if (tableView.open) tableView.close()
   if (journal.open) journal.close()
   const hash = location.hash
-  $('#year').value = $('#season').value = ''
+  $('#search').value = $('#year').value = $('#season').value = ''
   filters()
   if (hash === '#museum' || hash.startsWith('#museum/')) {
     open(byId(hash.split('/')[1]) || byId(2), 'museum', true)
@@ -219,14 +307,14 @@ function pause() {
   clearInterval(timer)
   timer = null
   viewer.classList.remove('playing')
-  $('#play').textContent = museum ? 'Start tour' : 'Play'
+  control('#play', 'play', museum ? 'Start tour' : 'Play')
 }
 function play() {
   if (timer) return pause()
   showControls()
   if (!museum) viewer.classList.add('playing')
   timer = setInterval(() => step(1), museum ? 7000 : 5500)
-  $('#play').textContent = 'Pause'
+  control('#play', 'pause', 'Pause')
 }
 function pan() {
   const fit = Math.min(
@@ -239,7 +327,7 @@ function pan() {
   y = limit(y, current.height * zoom * fit - stage.clientHeight)
   full.style.transform =
     'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
-  $('#zoom').textContent = zoom === 1 ? 'Zoom +' : 'Fit'
+  control('#zoom', zoom === 1 ? 'zoom' : 'fit', zoom === 1 ? 'Zoom' : 'Fit')
 }
 function renderStrip() {
   const strip = $('#roomStrip')
@@ -284,7 +372,7 @@ function display() {
     : [p.location, p.captured || 'Undated', p.exif, p.story]
         .filter(Boolean)
         .join(' · ')
-  $('#save').textContent = saved.has(p.id) ? 'Saved ✓' : 'Save'
+  saveLabel(p)
   const earlier =
     p.viewpoint &&
     p.captured &&
@@ -314,7 +402,7 @@ function display() {
   if (!museum) museumSound.stop()
   $('#room').hidden = !museum
   $('#wing').hidden = !museum
-  if (!timer) $('#play').textContent = museum ? 'Start tour' : 'Play'
+  if (!timer) control('#play', 'play', museum ? 'Start tour' : 'Play')
   if (museum) {
     $('#wing').value = galleryChapter
     $('#meta').textContent = [
@@ -325,7 +413,11 @@ function display() {
       .join(' · ')
   }
   $('#compare').textContent = 'Then & now'
-  $('#mode').textContent = museum ? 'Photograph' : 'Museum'
+  control(
+    '#mode',
+    museum ? 'print' : 'museum',
+    museum ? 'Photograph' : 'Museum',
+  )
   $('#zoom').hidden = museum || lens
   $('#aperture').hidden = !lens
   for (const node of viewer.querySelectorAll(
@@ -407,7 +499,8 @@ function close() {
     list === photos &&
     (origin.startsWith('#collection/') ||
       $('#year').value ||
-      $('#season').value)
+      $('#season').value ||
+      $('#search').value)
   )
     filters()
 }
@@ -452,14 +545,32 @@ full.onpointermove = (e) => {
   pan()
 }
 full.onlostpointercapture = () => (dragging = null)
-$('#save').onclick = () => {
-  saved.has(current.id) ? saved.delete(current.id) : saved.add(current.id)
-  $('#save').textContent = saved.has(current.id) ? 'Saved ✓' : 'Save'
+function saveLabel(p) {
+  $('#save').setAttribute('aria-pressed', saved.has(p.id))
+  control('#save', 'bookmark', saved.has(p.id) ? 'Saved' : 'Save')
+}
+function savedCount() {
+  $('#savedCount').hidden = !saved.size
+  $('#savedCount').textContent = saved.size
+  $('.saved').setAttribute('aria-label', saved.size + ' saved photographs')
+}
+function toggleSave(p) {
+  saved.has(p.id) ? saved.delete(p.id) : saved.add(p.id)
+  savedCount()
+  document
+    .querySelector('.bookmark[data-photo-id="' + p.id + '"]')
+    ?.setAttribute('aria-pressed', saved.has(p.id))
   try {
     localStorage.setItem('lou:saved', JSON.stringify([...saved]))
   } catch {
-    $('#status').textContent = 'Saved for this session only'
+    $(viewer.open ? '#status' : '#progress').textContent =
+      'Saved for this session only'
   }
+}
+savedCount()
+$('#save').onclick = () => {
+  toggleSave(current)
+  saveLabel(current)
 }
 $('#share').onclick = async () => {
   pause()
@@ -529,9 +640,51 @@ viewer.onkeydown = (e) => {
 function menu(show) {
   $('#links').classList.toggle('open', show)
   $('#menu').setAttribute('aria-expanded', show)
+  $('#menu').setAttribute('aria-label', show ? 'Close menu' : 'Open menu')
+  document.body.classList.toggle('menuOpen', show)
+  for (const section of document.querySelectorAll(
+    'main>section:not(#home),footer,.intro,.base',
+  ))
+    section.inert = show
+  if (show) $('#links a').focus({ preventScroll: true })
 }
 $('#menu').onclick = () => menu(!$('#links').classList.contains('open'))
-$('#links').onclick = () => menu(false)
+$('header').addEventListener('click', (e) => {
+  if (e.target.closest('#menu')) return
+  if (e.target.closest('a,button')) menu(false)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('menuOpen')) {
+    menu(false)
+    $('#menu').focus()
+  }
+})
+matchMedia('(max-width: 960px)').addEventListener('change', () => menu(false))
+$('#search').oninput = filters
+$('#search').onkeydown = (e) => {
+  if (e.key === 'Enter' && list.length) $('#grid .openPrint').focus()
+}
+// Reveal navigation when the reader reverses direction in the long archive.
+const masthead = $('header')
+let lastY = scrollY
+addEventListener(
+  'scroll',
+  () => {
+    if (
+      document.body.classList.contains('menuOpen') ||
+      document.querySelector('dialog[open]')
+    )
+      return
+    if (scrollY < innerHeight * 0.7) masthead.classList.remove('returning')
+    else if (Math.abs(scrollY - lastY) > 8)
+      masthead.classList.toggle('returning', scrollY < lastY)
+    if (Math.abs(scrollY - lastY) > 8) lastY = scrollY
+  },
+  { passive: true },
+)
+masthead.addEventListener('click', (e) => {
+  if (e.target.closest('a')) masthead.classList.remove('returning')
+})
 $('#year').onchange = $('#season').onchange = filters
 $('#collection').onchange = (e) =>
   (location.hash = e.target.value ? 'collection/' + e.target.value : 'archive')
@@ -607,11 +760,11 @@ async function start() {
     if (photos.some((p) => p.collection === slug))
       $('#wing').add(new Option(title, slug))
     const frame = element('button', '')
-    frame.setAttribute('aria-label', title)
+    frame.setAttribute('aria-label', chapters[reel[index].chapter][1])
     frame.setAttribute('aria-pressed', index === 0)
     const thumb = new Image()
     thumb.alt = ''
-    thumb.src = image(byId(id), 600)
+    thumb.src = image(byId(reel[index].wide), 600)
     frame.append(thumb)
     frame.onclick = () => cover(index)
     $('#filmstrip').append(frame)
@@ -654,6 +807,7 @@ async function start() {
     for (const node of document.querySelectorAll('#covers a,#about>div,.lead'))
       observer.observe(node)
   }
+  $('#year').hidden = !photos.some((p) => p.captured)
   const daily = photos[Math.floor(Date.now() / 86400000) % photos.length]
   $('#daily img').src = image(daily, 600)
   $('#daily img').alt = daily.alt || daily.title
@@ -671,7 +825,7 @@ async function start() {
       if (b.closest('#home')) {
         returnList = list
         list = photos
-        open(byId(chapters[chapter][2]), 'museum')
+        open(byId(reel[chapter].wide), 'museum')
       } else open(list[0], b.dataset.mode)
     }
   window.onhashchange = route
@@ -689,9 +843,10 @@ const details = [4, 9, 25, 31, 43]
 let previewIndex = -1
 function transitionPhoto(previous, p) {
   const next = document.createElement('picture')
+  next.style.setProperty('--focus', chapter === 0 ? '94%' : '50%')
   const source = document.createElement('source')
   source.media = '(orientation: portrait)'
-  source.srcset = image(byId(details[chapter]))
+  source.srcset = image(byId(reel[chapter].portrait))
   const img = new Image()
   img.alt = p.alt || p.title
   next.append(source, img)
