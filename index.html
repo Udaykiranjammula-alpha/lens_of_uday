@@ -21,19 +21,21 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=ig3" />
-    <script type="module" src="app.js?v=ig3"></script>
+    <link rel="stylesheet" href="style.css?v=vol2" />
+    <script type="module" src="app.js?v=vol2"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
     <main>
       <section id="home">
-        <img
-          id="land"
-          src="images/2-1440.webp"
-          alt="A bend beneath the clouds"
-          fetchpriority="high"
-        />
+        <picture id="land">
+          <source media="(orientation: portrait)" srcset="images/4-1440.webp" />
+          <img
+            src="images/2-1440.webp"
+            alt="A bend beneath the clouds"
+            fetchpriority="high"
+          />
+        </picture>
         <header>
           <a class="brand" href="#home"
             ><svg
@@ -80,30 +82,38 @@
           <div class="label ruled">Photography by Udaykiran Jammula</div>
           <h1>Gaddamunugu</h1>
           <p>A village through my eyes.</p>
-          <button id="watch" disabled>
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-              <path d="M3 1L15 8 3 15Z" fill="currentColor" /></svg
-            >Watch the story <span>01:00</span>
-          </button>
+          <div class="heroActions">
+            <button id="watch" disabled>
+              <svg
+                viewBox="0 0 16 16"
+                width="15"
+                height="15"
+                aria-hidden="true"
+              >
+                <path d="M3 1L15 8 3 15Z" fill="currentColor" /></svg
+              >Watch the story <span>01:00</span>
+            </button>
+            <button class="openTable" disabled>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 0h4v4H0zm6 0h4v4H6zm6 0h4v4h-4zM0 6h4v4H0zm6 0h4v4H6zm6 0h4v4h-4zM0 12h4v4H0zm6 0h4v4H6zm6 0h4v4h-4z"
+                /></svg
+              ><span>Explore the archive</span>
+            </button>
+          </div>
         </div>
         <div class="base">
-          <a id="feature" href="#collection/storm"
-            ><img id="detail" src="images/4-600.webp" alt="" /><span
-              id="chapter"
-              class="label"
-              >Chapter 01</span
-            ><span id="chapterTitle">Before the Storm</span></a
-          >
-          <a class="enter label" href="#archive"
-            >Explore archive<svg
-              width="20"
-              height="28"
-              stroke="currentColor"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M10 0v26m-7-7 7 7 7-7" /></svg
-          ></a>
+          <a id="feature" href="#collection/storm" aria-live="polite">
+            <span id="chapter" class="label">Chapter 01</span>
+            <span id="chapterTitle" class="outbound">Before the Storm</span>
+          </a>
+          <div id="filmstrip" role="group" aria-label="Choose a chapter"></div>
           <div class="row">
             <span id="counter">01</span><span class="track"><i></i></span
             ><span>05</span>
@@ -265,7 +275,8 @@
           <select id="season" aria-label="Season" hidden>
             <option value="">All seasons</option>
           </select>
-          <button id="favorites">Saved</button>
+          <button class="openTable" disabled>Light table</button
+          ><button id="favorites">Saved</button>
           <button data-mode="museum">Museum</button>
           <button data-mode="cinema">Slideshow</button>
           <button id="download">Keep offline</button>
@@ -358,6 +369,24 @@
       </div>
       <p id="journalNote" hidden></p>
     </dialog>
+    <dialog id="tableView" aria-labelledby="tableTitle">
+      <div class="tableHead">
+        <h2 id="tableTitle">Light <em>table</em></h2>
+        <div class="tableOrder" role="group" aria-label="Arrange photographs">
+          <button id="byColour" aria-pressed="true">Colour</button>
+          <button id="byNumber" aria-pressed="false">Frame number</button>
+        </div>
+        <button id="closeTable" aria-label="Close light table">×</button>
+      </div>
+      <div id="contactSheet"></div>
+      <div class="tableFoot">
+        <span id="tableLabel"></span>
+        <div>
+          <button id="smaller" aria-label="Smaller photographs">−</button
+          ><button id="bigger" aria-label="Larger photographs">+</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="viewer" aria-label="Photograph viewer">
       <div class="bar">
         <span id="position"></span><button id="save">Save</button
@@ -384,7 +413,8 @@
       </div>
       <div class="controls">
         <button id="zoom">Zoom +</button><button id="play">Play</button
-        ><button id="mode">Museum</button>
+        ><button id="mode">Museum</button
+        ><button id="postcard">Postcard</button>
         <div id="room" hidden>
           <button id="wall">Wall</button><button id="frame">Frame</button
           ><button id="place">Height</button>
@@ -393,6 +423,18 @@
         <button id="aperture" hidden>Aperture</button>
       </div>
       <span id="status" role="status"></span>
+    </dialog>
+    <dialog id="printView" aria-label="Photo postcard">
+      <div class="journalBar">
+        <span class="label">Photo postcard</span
+        ><button id="closePrint" aria-label="Close postcard">×</button>
+      </div>
+      <img id="printPreview" alt="" hidden />
+      <p id="printStatus" role="status"></p>
+      <div class="controls">
+        <a id="savePrint" hidden>Download JPG</a
+        ><button id="sendPrint" hidden>Share postcard</button>
+      </div>
     </dialog>
   </body>
 </html>

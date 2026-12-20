@@ -11,6 +11,8 @@ Use Node 22 with npm for catalog work. Run `npm ci`, `npm test`, `npm run sync`,
 
 The opening **Watch the story** button plays a one-minute, ten-scene essay. The paired landscape and portrait scene IDs in `initEssay` are curated independently of upload order. Keep these IDs and the chapter details available when updating the archive. The essay is silent and supports pause, replay, direct navigation, and reduced motion.
 
+Choose the frame count on the homepage for the full light table, or **Light table** in the archive for the current selection. The colour sequence is curated by ID in app.js. Newly added photos follow it until curated. Open a photograph and choose **Postcard** to download an attributed JPG with a palette sampled locally from the image. Native file sharing appears on supported devices.
+
 ## Curate the collection
 
 1. Place approved, public-safe photographs in `photos/other/`. Use JPG, PNG, WebP or AVIF. Check for sensitive EXIF or location data before adding files. The public files are available at original upload resolution. Store private masters separately.

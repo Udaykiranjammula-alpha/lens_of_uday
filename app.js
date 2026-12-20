@@ -69,7 +69,8 @@ function cover(n) {
   const [slug, title, id] = chapters[chapter],
     p = byId(id)
   transitionPhoto($('#land'), p)
-  $('#detail').src = image(byId(details[chapter]), 600)
+  for (const [i, button] of [...$('#filmstrip').children].entries())
+    button.setAttribute('aria-pressed', i === chapter)
   $('#chapter').textContent = 'Chapter ' + pad(chapter + 1)
   $('#chapterTitle').textContent = title
   $('#feature').href = '#collection/' + slug
@@ -142,12 +143,16 @@ function filters() {
   }
   $('#book').hidden = !list.length || !year || year === 'undated'
   $('#download').disabled = !list.length || downloading
-  for (const button of document.querySelectorAll('.tools [data-mode]'))
+  for (const button of document.querySelectorAll(
+    '.tools [data-mode],.tools .openTable',
+  ))
     button.disabled = !list.length
 }
 function route() {
   if ($('#essay').open) $('#essay').close()
+  if ($('#printView').open) $('#printView').close()
   if (viewer.open) viewer.close()
+  if (tableView.open) tableView.close()
   if (journal.open) journal.close()
   const hash = location.hash
   $('#year').value = $('#season').value = ''
@@ -231,6 +236,7 @@ function display() {
     $('#pair img').alt = earlier.alt || earlier.title
     $('#meta').textContent = earlier.captured + ' / ' + p.captured
   }
+  $('#postcard').hidden = lens || museum
   $('#room').hidden = !museum
   $('#compare').textContent = 'Then & now'
   $('#mode').textContent = museum ? 'Photograph' : 'Museum'
@@ -449,6 +455,15 @@ async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
   for (const [index, [slug, title, id]] of chapters.entries()) {
     $('#collection').add(new Option(title, slug))
+    const frame = element('button', '')
+    frame.setAttribute('aria-label', title)
+    frame.setAttribute('aria-pressed', index === 0)
+    const thumb = new Image()
+    thumb.alt = ''
+    thumb.src = image(byId(id), 600)
+    frame.append(thumb)
+    frame.onclick = () => cover(index)
+    $('#filmstrip').append(frame)
     const link = document.createElement('a')
     link.href = '#collection/' + slug
     const arrow = element('span', '', 'arrow')
@@ -460,6 +475,7 @@ async function start() {
   }
   previewChapter(0)
   initEssay()
+  initTable()
   for (const year of [
     ...new Set(photos.map((p) => p.captured?.slice(0, 4)).filter(Boolean)),
   ]
@@ -510,14 +526,19 @@ if ('serviceWorker' in navigator)
 const details = [4, 9, 25, 31, 43]
 let previewIndex = -1
 function transitionPhoto(previous, p) {
-  const next = new Image()
-  next.alt = p.alt || p.title
+  const next = document.createElement('picture')
+  const source = document.createElement('source')
+  source.media = '(orientation: portrait)'
+  source.srcset = image(byId(details[chapter]))
+  const img = new Image()
+  img.alt = p.alt || p.title
+  next.append(source, img)
   next.id = previous.id
   previous.removeAttribute('id')
   previous.after(next)
   next.style.opacity = 0
-  next.src = image(p)
-  next
+  img.src = image(p)
+  img
     .decode()
     .then(() => {
       next.style.opacity = 1
@@ -529,7 +550,8 @@ function transitionPhoto(previous, p) {
         }).onfinish = () => previous.remove()
     })
     .catch(() => {
-      next.src = p.src
+      source.remove()
+      img.src = p.src
       next.style.opacity = 1
       previous.remove()
     })
@@ -988,3 +1010,164 @@ window.addEventListener('online', () => {
   lastCheck = 0
   refreshInstagram()
 })
+
+// A hand-edited sequence, moving from deep blue into green, then warm light.
+const colourSequence = [
+  1, 3, 4, 2, 5, 34, 33, 32, 28, 37, 38, 39, 10, 8, 7, 9, 6, 11, 19, 20, 21, 22,
+  23, 24, 25, 26, 27, 29, 36, 35, 18, 17, 13, 14, 15, 31, 12, 16, 30, 44, 43,
+  45, 42, 41, 40,
+]
+const tableView = $('#tableView')
+function initTable() {
+  const sheet = $('#contactSheet')
+  const density = [1.8, 1.4, 1, 0.75, 0.55]
+  let size = 2,
+    byColour = true,
+    selection = [],
+    ordered = [],
+    previousList
+  const rank = new Map(colourSequence.map((id, i) => [id, i]))
+  const label = $('#tableLabel')
+  function resize() {
+    const columns = Math.max(
+      2,
+      Math.round(
+        (sheet.clientWidth < 640 ? 4 : sheet.clientWidth < 980 ? 6 : 9) *
+          density[size],
+      ),
+    )
+    sheet.style.setProperty('--columns', columns)
+    $('#smaller').disabled = size === 0
+    $('#bigger').disabled = size === density.length - 1
+  }
+  function arrange() {
+    ordered = selection
+      .slice()
+      .sort((a, b) =>
+        byColour
+          ? (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)
+          : a.id - b.id,
+      )
+    $('#byNumber').setAttribute('aria-pressed', !byColour)
+    $('#byColour').setAttribute('aria-pressed', byColour)
+    sheet.replaceChildren()
+    label.textContent = ordered.length + ' photographs'
+    for (const [index, p] of ordered.entries()) {
+      const button = element('button', '')
+      const thumb = new Image()
+      thumb.loading = 'lazy'
+      thumb.src = image(p, 600)
+      thumb.alt = p.alt || p.title
+      button.append(thumb, element('span', pad(p.id)))
+      button.onfocus = button.onpointerenter = () =>
+        (label.textContent = pad(p.id) + '  /  ' + p.title)
+      button.onclick = () => {
+        list = ordered
+        open(p)
+      }
+      if (!reduced.matches)
+        button.animate(
+          [
+            { opacity: 0.25, transform: 'scale(.95)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 320, delay: Math.min(index, 45) * 8, fill: 'backwards' },
+        )
+      sheet.append(button)
+    }
+    sheet.scrollTop = 0
+    resize()
+  }
+  $('#byColour').onclick = () => {
+    byColour = true
+    arrange()
+  }
+  $('#byNumber').onclick = () => {
+    byColour = false
+    arrange()
+  }
+  $('#smaller').onclick = () => {
+    size--
+    resize()
+  }
+  $('#bigger').onclick = () => {
+    size++
+    resize()
+  }
+  $('#closeTable').onclick = () => tableView.close()
+  new ResizeObserver(() => {
+    if (tableView.open) resize()
+  }).observe(sheet)
+  for (const button of document.querySelectorAll('.openTable')) {
+    const home = !!button.closest('#home')
+    if (home)
+      button.querySelector('span').textContent =
+        'Explore ' + photos.length + ' frames'
+    button.disabled = false
+    button.onclick = () => {
+      previousList = list
+      selection = home ? photos : list
+      tableView.showModal()
+      arrange()
+    }
+  }
+  viewer.addEventListener('close', () => {
+    if (tableView.open) {
+      list = previousList
+      const target = sheet.children[ordered.indexOf(current)]
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
+  })
+  tableView.onclose = () => {
+    sheet.replaceChildren()
+    if (location.hash === '#saved') filters()
+  }
+}
+
+const printView = $('#printView')
+let printUrl,
+  printRequest = 0
+$('#postcard').onclick = async () => {
+  pause()
+  const token = ++printRequest
+  const photo = current
+  $('#printPreview').hidden =
+    $('#savePrint').hidden =
+    $('#sendPrint').hidden =
+      true
+  $('#printStatus').textContent = 'Preparing postcard…'
+  printView.showModal()
+  try {
+    const { postcard } = await import('./postcard.js?v=vol2')
+    const file = await postcard(photo, image(photo))
+    if (token !== printRequest || !printView.open) return
+    printUrl = URL.createObjectURL(file)
+    $('#printPreview').src = $('#savePrint').href = printUrl
+    $('#printPreview').alt = photo.title + ' by Udaykiran Jammula'
+    $('#savePrint').download = file.name
+    $('#printPreview').hidden = $('#savePrint').hidden = false
+    $('#printStatus').textContent = ''
+    const payload = { files: [file], title: photo.title }
+    if (navigator.canShare?.(payload)) {
+      $('#sendPrint').hidden = false
+      $('#sendPrint').onclick = async () => {
+        try {
+          await navigator.share(payload)
+        } catch (error) {
+          if (error.name !== 'AbortError')
+            $('#printStatus').textContent = 'Download the JPG to share it.'
+        }
+      }
+    }
+  } catch {
+    $('#printStatus').textContent =
+      'Could not prepare this photograph. Check your connection and try again.'
+  }
+}
+$('#closePrint').onclick = () => printView.close()
+printView.onclose = () => {
+  printRequest++
+  if (printUrl) URL.revokeObjectURL(printUrl)
+  printUrl = null
+}
