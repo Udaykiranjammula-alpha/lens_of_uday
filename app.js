@@ -169,6 +169,7 @@ function cover(n) {
     words.slice(0, split).join(' ') + ' ',
     element('em', words.slice(split).join(' ')),
   )
+  $('#coverNote').textContent = chapters[chapter][3].split('.')[0] + '.'
   $('#feature').href = '#collection/' + slug
   if (!reduced.matches)
     $('#chapterTitle').animate(
@@ -181,18 +182,32 @@ function cover(n) {
 }
 function swipe(node, onSlide) {
   let start
-  node.ontouchstart = (e) => {
-    start = e.touches[0]
-  }
-  node.ontouchend = (e) => {
-    const end = e.changedTouches[0],
-      dx = end.clientX - start.clientX
-    if (
-      Math.abs(dx) > 50 &&
-      Math.abs(dx) > Math.abs(end.clientY - start.clientY)
-    )
-      onSlide(dx < 0 ? 1 : -1)
-  }
+  node.addEventListener(
+    'touchstart',
+    (e) => {
+      start = e.touches.length === 1 ? e.touches[0] : null
+    },
+    { passive: true },
+  )
+  node.addEventListener('touchcancel', () => {
+    start = null
+  })
+  node.addEventListener(
+    'touchend',
+    (e) => {
+      const origin = start
+      start = null
+      if (!origin || e.touches.length) return
+      const end = e.changedTouches[0]
+      const dx = end.clientX - origin.clientX
+      if (
+        Math.abs(dx) > 50 &&
+        Math.abs(dx) > Math.abs(end.clientY - origin.clientY)
+      )
+        onSlide(dx < 0 ? 1 : -1)
+    },
+    { passive: true },
+  )
 }
 function filters() {
   const [, slug] = location.hash.split('/')
@@ -853,12 +868,11 @@ function initGalleryEntrance() {
 }
 async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
-  for (const [index, [slug, title, id]] of chapters.entries()) {
+  for (const [index, [slug, title]] of chapters.entries()) {
     $('#collection').add(new Option(title, slug))
     if (photos.some((p) => p.collection === slug))
       $('#wing').add(new Option(title, slug))
     const frame = element('button', '')
-    frame.setAttribute('aria-label', title)
     frame.setAttribute('aria-pressed', index === 0)
     const thumb = new Image()
     thumb.alt = ''
@@ -868,21 +882,15 @@ async function start() {
     portraitSource.srcset = image(byId(reel[index].portrait), 600)
     const thumbnail = document.createElement('picture')
     thumbnail.append(portraitSource, thumb)
-    frame.append(thumbnail)
+    const count = photos.filter((photo) => photo.collection === slug).length
+    const quantity = pad(count) + (count === 1 ? ' photograph' : ' photographs')
+    frame.setAttribute('aria-label', title + ', ' + quantity)
+    const label = element('span', title, 'frameName')
+    label.append(element('small', quantity))
+    frame.append(thumbnail, label)
     frame.onclick = () => cover(index)
     $('#filmstrip').append(frame)
-    const link = document.createElement('a')
-    link.href = '#collection/' + slug
-    const arrow = element('span', '', 'arrow')
-    arrow.setAttribute('aria-hidden', 'true')
-    const preview = new Image()
-    preview.loading = 'lazy'
-    preview.alt = ''
-    preview.src = image(byId(id), 600)
-    link.append(preview, element('span', pad(index + 1), 'label'), title, arrow)
-    link.onpointerenter = () => previewChapter(index)
-    link.onfocus = () => previewChapter(index)
-    $('#covers').append(link)
+    $('#covers').append(collectionCard(index, quantity))
   }
   $('#land img').alt = currentCover().alt || currentCover().title
   $('#expandCover').disabled = false
@@ -891,7 +899,6 @@ async function start() {
     list = photos
     open(currentCover())
   }
-  previewChapter(0)
   initEssay()
   initTable()
   for (const year of [
@@ -918,7 +925,7 @@ async function start() {
           observer.unobserve(entry.target)
         }
     })
-    for (const node of document.querySelectorAll('#covers a,#about>div,.lead'))
+    for (const node of document.querySelectorAll('#covers article,#about>div'))
       observer.observe(node)
   }
   $('#year').hidden = !photos.some((p) => p.captured)
@@ -947,9 +954,69 @@ start().catch((e) => {
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js').catch(console.warn)
 
-// Pair a wide establishing photograph with a closer vertical view.
-const details = [4, 9, 25, 31, 43]
-let previewIndex = -1
+// Three hand-picked prints per collection. Only the first loads until the reader browses.
+const studies = [
+  [2, 4, 32],
+  [6, 9, 17],
+  [23, 25, 35],
+  [12, 31, 16],
+  [44, 43, 40],
+]
+function collectionCard(index, quantity) {
+  const [slug, title] = chapters[index]
+  const card = element('article', '')
+  const prints = studies[index].map(byId).filter(Boolean)
+  const preview = element('a', '', 'study')
+  preview.href = '#collection/' + slug
+  preview.setAttribute('aria-label', 'Open ' + title)
+  const imageEl = new Image()
+  imageEl.loading = 'lazy'
+  imageEl.alt = ''
+  preview.append(imageEl)
+  const order = element('span', pad(index + 1), 'ordinal')
+  const expand = element('button', '', 'expandStudy')
+  expand.append($('#expandCover svg').cloneNode(true))
+  preview.append(order)
+  const pages = element('div', '', 'pages')
+  const caption = element('a', '', 'studyCaption')
+  caption.href = preview.href
+  caption.tabIndex = -1
+  caption.append(element('span', title, 'outbound'), element('small', quantity))
+  let active = 0
+  function select(n) {
+    active = (n + prints.length) % prints.length
+    const photo = prints[active]
+    imageEl.src = image(photo, index < 2 ? 1440 : 600)
+    expand.setAttribute('aria-label', 'View photograph · ' + photo.title)
+    for (const [i, item] of [...pages.children].entries())
+      item.setAttribute('aria-pressed', i === active)
+    if (!reduced.matches)
+      imageEl.animate([{ opacity: 0.55 }, { opacity: 1 }], 320)
+  }
+  prints.forEach((photo, i) => {
+    const page = element('button', '')
+    page.setAttribute('aria-label', 'Preview ' + photo.title)
+    page.onclick = () => select(i)
+    pages.append(page)
+  })
+  expand.onclick = () => {
+    returnList = list
+    list = photos.filter((photo) => photo.collection === slug)
+    open(prints[active])
+  }
+  swipe(preview, (dir) => select(active + dir))
+  card.onkeydown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    select(active + (event.key === 'ArrowRight' ? 1 : -1))
+    if (pages.contains(event.target))
+      pages.children[active].focus({ preventScroll: true })
+  }
+  card.append(preview, expand, pages, caption)
+  select(0)
+  return card
+}
+
 function transitionPhoto(previous, p) {
   const next = document.createElement('picture')
   next.style.setProperty('--focus', chapter === 3 ? '94%' : '50%')
@@ -982,38 +1049,6 @@ function transitionPhoto(previous, p) {
       previous.remove()
     })
 }
-function previewChapter(index) {
-  if (previewIndex === index) return
-  previewIndex = index
-  const [, , id, description] = chapters[index]
-  const plates = $('#plates')
-  const pair = [byId(id), byId(details[index])].map((p, i) => {
-    const a = document.createElement('a')
-    a.href = '#photo/' + p.id
-    const img = new Image()
-    img.loading = 'lazy'
-    img.alt = p.alt || p.title
-    img.src = image(p, i ? 600 : 1440)
-    a.append(img)
-    return a
-  })
-  plates.replaceChildren(...pair)
-  $('#plateNumber').textContent = 'Plate ' + pad(index + 1)
-  $('.lead').textContent = description
-  for (const [n, link] of [...$('#covers').children].entries())
-    link.classList.toggle('active', n === index)
-  if (!reduced.matches)
-    pair.forEach((a, i) =>
-      a.animate(
-        [
-          { opacity: 0.4, transform: 'translateY(12px)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        450 + i * 180,
-      ),
-    )
-}
-
 function initEssay() {
   // Each pair follows a single motif from the wider landscape into a detail.
   const scenes = [
