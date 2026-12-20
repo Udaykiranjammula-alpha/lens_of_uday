@@ -137,22 +137,29 @@ function element(tag, text, cls) {
   if (cls) node.className = cls
   return node
 }
-// Wide and portrait covers for the five chapters, starting at sunset.
+// The first photograph also appears in the initial HTML.
 const reel = [
-  { chapter: 3, wide: 16, portrait: 16 },
-  { chapter: 0, wide: 2, portrait: 4 },
-  { chapter: 1, wide: 6, portrait: 9 },
-  { chapter: 2, wide: 23, portrait: 25 },
-  { chapter: 4, wide: 44, portrait: 43 },
+  { wide: 32, portrait: 32 },
+  { wide: 6, portrait: 9 },
+  { wide: 23, portrait: 25 },
+  { wide: 16, portrait: 16 },
+  { wide: 44, portrait: 43 },
 ]
+const portrait = matchMedia('(orientation: portrait)')
+function currentCover() {
+  const frame = reel[chapter]
+  return byId(portrait.matches ? frame.portrait : frame.wide)
+}
 function cover(n) {
   chapter = (n + chapters.length) % chapters.length
   if (!photos.length) return
-  const [slug, title] = chapters[reel[chapter].chapter]
+  const [slug, title] = chapters[chapter]
   const p = byId(reel[chapter].wide)
   transitionPhoto($('#land'), p)
   for (const [i, button] of [...$('#filmstrip').children].entries())
     button.setAttribute('aria-pressed', i === chapter)
+  $('#chapter').textContent =
+    'Collection ' + pad(chapter + 1) + ' / ' + pad(chapters.length)
   $('#chapterTitle').textContent = title
   $('#feature').href = '#collection/' + slug
   if (!reduced.matches)
@@ -628,6 +635,16 @@ for (const dir of [-1, 1]) {
   $('#home ' + cls).onclick = () => cover(chapter + dir)
   $('#stage ' + cls).onclick = () => step(dir)
 }
+$('#filmstrip').onkeydown = (event) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  event.preventDefault()
+  cover(chapter + (event.key === 'ArrowRight' ? 1 : -1))
+  $('#filmstrip').children[chapter].focus({ preventScroll: true })
+}
+portrait.onchange = () => {
+  if (photos.length)
+    $('#land img').alt = currentCover().alt || currentCover().title
+}
 swipe($('#home'), (d) => cover(chapter + d))
 swipe(stage, (d) => {
   if (zoom === 1 && !lens && $('#pair').hidden) step(d)
@@ -760,22 +777,37 @@ async function start() {
     if (photos.some((p) => p.collection === slug))
       $('#wing').add(new Option(title, slug))
     const frame = element('button', '')
-    frame.setAttribute('aria-label', chapters[reel[index].chapter][1])
+    frame.setAttribute('aria-label', title)
     frame.setAttribute('aria-pressed', index === 0)
     const thumb = new Image()
     thumb.alt = ''
     thumb.src = image(byId(reel[index].wide), 600)
-    frame.append(thumb)
+    const portraitSource = document.createElement('source')
+    portraitSource.media = portrait.media
+    portraitSource.srcset = image(byId(reel[index].portrait), 600)
+    const thumbnail = document.createElement('picture')
+    thumbnail.append(portraitSource, thumb)
+    frame.append(thumbnail)
     frame.onclick = () => cover(index)
     $('#filmstrip').append(frame)
     const link = document.createElement('a')
     link.href = '#collection/' + slug
     const arrow = element('span', '', 'arrow')
     arrow.setAttribute('aria-hidden', 'true')
-    link.append(element('span', pad(index + 1), 'label'), title, arrow)
+    const preview = new Image()
+    preview.loading = 'lazy'
+    preview.alt = ''
+    preview.src = image(byId(id), 600)
+    link.append(preview, element('span', pad(index + 1), 'label'), title, arrow)
     link.onpointerenter = () => previewChapter(index)
     link.onfocus = () => previewChapter(index)
     $('#covers').append(link)
+  }
+  $('#expandCover').disabled = false
+  $('#expandCover').onclick = () => {
+    returnList = list
+    list = photos
+    open(currentCover())
   }
   previewChapter(0)
   initEssay()
@@ -825,7 +857,7 @@ async function start() {
       if (b.closest('#home')) {
         returnList = list
         list = photos
-        open(byId(reel[chapter].wide), 'museum')
+        open(currentCover(), 'museum')
       } else open(list[0], b.dataset.mode)
     }
   window.onhashchange = route
@@ -843,12 +875,12 @@ const details = [4, 9, 25, 31, 43]
 let previewIndex = -1
 function transitionPhoto(previous, p) {
   const next = document.createElement('picture')
-  next.style.setProperty('--focus', chapter === 0 ? '94%' : '50%')
+  next.style.setProperty('--focus', chapter === 3 ? '94%' : '50%')
   const source = document.createElement('source')
   source.media = '(orientation: portrait)'
   source.srcset = image(byId(reel[chapter].portrait))
   const img = new Image()
-  img.alt = p.alt || p.title
+  img.alt = currentCover().alt || currentCover().title
   next.append(source, img)
   next.id = previous.id
   previous.removeAttribute('id')
