@@ -812,6 +812,45 @@ function showControls() {
 viewer.addEventListener('pointermove', showControls)
 viewer.addEventListener('pointerdown', showControls)
 viewer.addEventListener('keydown', showControls)
+function initGalleryEntrance() {
+  const wall = $('#galleryWall')
+  const windowEl = $('#galleryWindow')
+  const prints = [13, 14, 15].map(byId)
+  let chosen = 1
+  function visit(photo) {
+    returnList = list
+    list = photos
+    open(photo, 'museum')
+  }
+  function position(index) {
+    chosen = (index + prints.length) % prints.length
+    const offset =
+      (chosen - 1) *
+      Math.min(
+        wall.clientWidth * 0.35,
+        (wall.clientWidth - windowEl.clientWidth) / 2,
+      )
+    wall.style.setProperty('--offset', -offset + 'px')
+    $('#wallTitle').textContent = prints[chosen].title
+    for (const [i, button] of wall.querySelectorAll('button').entries())
+      button.inert = wall.clientWidth > windowEl.clientWidth && i !== chosen
+  }
+  for (const photo of prints) {
+    const button = element('button', '')
+    button.setAttribute('aria-label', 'Enter museum at ' + photo.title)
+    button.append(element('span', photo.title, 'outbound'))
+    button.onclick = () => visit(photo)
+    wall.append(button)
+  }
+  new ResizeObserver(() => position(chosen)).observe(windowEl)
+  $('.galleryFoot .prev').onclick = () => position(chosen - 1)
+  $('.galleryFoot .next').onclick = () => position(chosen + 1)
+  swipe(windowEl, (dir) => {
+    if (wall.clientWidth > windowEl.clientWidth) position(chosen + dir)
+  })
+  $('#enterGallery').disabled = false
+  $('#enterGallery').onclick = () => visit(prints[chosen])
+}
 async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
   for (const [index, [slug, title, id]] of chapters.entries()) {
@@ -889,12 +928,7 @@ async function start() {
   $('#daily img').loading = 'lazy'
   $('#daily').onclick = () => open(daily)
   $('#lens').onclick = () => open(photos[0], 'lens')
-  $('#enterGallery').disabled = false
-  $('#enterGallery').onclick = () => {
-    returnList = list
-    list = photos
-    open(byId(14) || photos[0], 'museum')
-  }
+  initGalleryEntrance()
   for (const b of document.querySelectorAll('[data-mode]'))
     b.onclick = () => {
       if (b.closest('#home')) {
@@ -1236,7 +1270,7 @@ function toggleNote(show) {
   $('#readNote').setAttribute('aria-expanded', String(show))
   $('#journalNote').hidden = !show
 }
-function openAlbum(data) {
+function openAlbum(data, startIndex = 0) {
   activeAlbum = data
   $('#journalTitle').textContent = data.title
   $('#journalDate').textContent = data.date
@@ -1262,7 +1296,7 @@ function openAlbum(data) {
   for (const el of journal.querySelectorAll('.circle,#frames'))
     el.hidden = data.items.length < 2
   journal.showModal()
-  showFrame(0)
+  showFrame(startIndex)
 }
 $('#readNote').onclick = () => toggleNote($('#journalNote').hidden)
 $('#journalClose').onclick = () => journal.close()
@@ -1341,10 +1375,67 @@ function album(post) {
   const heading = element('button', title, 'albumTitle')
   button.onclick = heading.onclick = () => openAlbum(data)
   info.append(heading, source)
-  figure.append(button, info)
+  figure.append(button)
+  if (items.length > 1) {
+    const previews = element('div', '', 'albumPreviews')
+    for (let i = 1; i < Math.min(items.length, 5); i++) {
+      const preview = element('button', '')
+      const item = items[i]
+      preview.setAttribute(
+        'aria-label',
+        title + ' · Open photograph ' + (i + 1),
+      )
+      const image = new Image()
+      image.alt = ''
+      image.loading = 'lazy'
+      image.referrerPolicy = 'no-referrer'
+      image.onerror = () => {
+        preview.textContent = pad(i + 1)
+      }
+      image.src = item.preview || item.small || item.url
+      preview.append(image)
+      if (i === 4 && items.length > 5)
+        preview.append(element('span', '+' + (items.length - 5)))
+      preview.onclick = () => openAlbum(data, i)
+      previews.append(preview)
+    }
+    figure.append(previews)
+  }
+  figure.append(info)
   return figure
 }
 
+const albumsEl = $('#albums')
+function updateAlbumRail() {
+  const max = albumsEl.scrollWidth - albumsEl.clientWidth
+  const position = albumsEl.scrollLeft
+  $('.albumNav .prev').disabled = position <= 1
+  $('.albumNav .next').disabled = position >= max - 1
+  $('#latest').classList.toggle('fits', max <= 1)
+  const track = $('.albumTrack')
+  track.style.setProperty(
+    '--width',
+    (albumsEl.clientWidth / albumsEl.scrollWidth) * 100 + '%',
+  )
+  track.style.setProperty(
+    '--start',
+    (position / albumsEl.scrollWidth) * 100 + '%',
+  )
+}
+function moveAlbums(direction) {
+  const [a, b] = albumsEl.children
+  if (!b) return
+  const stride = b.offsetLeft - a.offsetLeft
+  const count = Math.max(1, Math.round(albumsEl.clientWidth / stride))
+  albumsEl.scrollBy({
+    left: direction * stride * count,
+    behavior: reduced.matches ? 'instant' : 'smooth',
+  })
+}
+$('.albumNav .prev').onclick = () => moveAlbums(-1)
+$('.albumNav .next').onclick = () => moveAlbums(1)
+albumsEl.addEventListener('scroll', updateAlbumRail, { passive: true })
+new ResizeObserver(updateAlbumRail).observe(albumsEl)
 const refreshInterval = 5 * 60 * 1000
 let lastCheck = 0,
   pendingFeed = false,
@@ -1386,7 +1477,9 @@ async function refreshInstagram() {
     )
     if (version !== feedVersion) {
       const albums = data.posts.map(album).filter(Boolean)
-      $('#albums').replaceChildren(...albums)
+      albumsEl.replaceChildren(...albums)
+      albumsEl.scrollLeft = 0
+      updateAlbumRail()
       feedVersion = version
     }
     notice.hidden = !!$('#albums').childElementCount

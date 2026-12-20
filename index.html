@@ -29,8 +29,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition6" />
-    <script type="module" src="app.js?v=edition6"></script>
+    <link rel="stylesheet" href="style.css?v=edition7" />
+    <script type="module" src="app.js?v=edition7"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -220,21 +220,32 @@
             <div class="label">Virtual exhibition</div>
             <h2 id="museumTitle">Inside the <em>museum</em></h2>
           </div>
-          <p>
-            Walk through five chapters of Gaddamunugu. Turn on
-            <em>Afterlight</em>, the original score, or explore in silence.
-          </p>
+          <button id="enterGallery" disabled>
+            <span class="outbound">Enter the museum</span>
+          </button>
         </div>
-        <button id="enterGallery" disabled>
-          <img
-            loading="lazy"
-            width="1920"
-            height="739"
-            src="assets/exhibition.jpg"
-            alt="Three sunset prints on the curved gallery wall"
-          />
-          <span class="outbound">Enter the museum</span>
-        </button>
+        <div id="galleryWindow">
+          <div id="galleryWall">
+            <img
+              loading="lazy"
+              width="1920"
+              height="739"
+              src="assets/exhibition.jpg"
+              alt="Three sunset prints on the curved gallery wall"
+            />
+          </div>
+        </div>
+        <div class="galleryFoot">
+          <button class="circle prev" aria-label="Previous print"></button>
+          <div>
+            <span class="label">The Golden Hour</span>
+            <span id="wallTitle" aria-live="polite">Sun behind a tree</span>
+            <span class="wallHint"
+              >Choose a print to step into the gallery</span
+            >
+          </div>
+          <button class="circle next" aria-label="Next print"></button>
+        </div>
       </section>
       <section id="latest" class="wrap" aria-labelledby="latestHeading">
         <div class="journalHead">
@@ -257,10 +268,22 @@
               <circle cx="18" cy="6" r=".6" /></svg
             >@lensofuday</a
           >
+          <div class="albumNav">
+            <button
+              class="circle prev"
+              aria-label="Previous albums"
+              aria-controls="albums"
+            ></button>
+            <button
+              class="circle next"
+              aria-label="Next albums"
+              aria-controls="albums"
+            ></button>
+          </div>
         </div>
         <p id="feedNotice" role="status" hidden></p>
         <button id="retryFeed" hidden>Retry Instagram</button>
-        <div id="albums">
+        <div id="albums" role="group" aria-label="Instagram albums">
           <figure>
             <a href="https://www.instagram.com/p/DgooB09GrID/"
               ><img
@@ -358,7 +381,10 @@
             </figcaption>
           </figure>
         </div>
-        <a class="feedCredit" href="https://behold.so/">Powered by Behold</a>
+        <div class="albumFoot">
+          <div class="albumTrack"></div>
+          <a class="feedCredit" href="https://behold.so/">Powered by Behold</a>
+        </div>
       </section>
       <section id="archive" class="wrap">
         <div class="label" id="count" aria-live="polite">

@@ -692,12 +692,22 @@ canvas {
   margin-left: 0;
 }
 #albums {
+  --gutter: clamp(14px, 2vw, 36px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px 2vw;
-  margin-top: 40px;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2 * var(--gutter)) / 3);
+  gap: var(--gutter);
+  margin-top: 38px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+#albums :focus-visible {
+  outline-offset: -3px;
 }
 #albums figure {
+  scroll-snap-align: start;
   margin: 0;
   min-width: 0;
 }
@@ -707,6 +717,7 @@ canvas {
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
+  border-radius: 6px;
   background: #171715;
 }
 .albumCover {
@@ -770,9 +781,105 @@ canvas {
   padding: 8px 0;
   letter-spacing: 0.06em;
 }
+.albumPreviews {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+}
+.albumPreviews button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 1.45;
+  border-radius: 4px;
+  background: #171715;
+}
+#albums .albumPreviews img {
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  transition: transform 0.45s;
+}
+.albumPreviews button:hover img {
+  transform: scale(1.08);
+}
+.albumPreviews span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 14px Mono;
+  background: #0007;
+  color: white;
+}
+.journalHead a {
+  margin-left: auto;
+}
+.albumNav {
+  display: flex;
+  gap: 10px;
+  margin-left: 1.5vw;
+}
+.albumFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+.albumNav button {
+  margin: 0;
+  flex: none;
+}
+.albumNav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#latest.fits .albumNav,
+#latest.fits .albumTrack {
+  display: none;
+}
+.albumTrack {
+  height: 2px;
+  flex: 1;
+  background: #ffffff2b;
+  margin-right: 1vw;
+  overflow: hidden;
+}
+.albumTrack:before {
+  content: '';
+  display: block;
+  margin-left: var(--start, 0);
+  height: 100%;
+  width: var(--width, 0);
+  background: var(--gold);
+}
 .feedCredit {
-  display: inline-block;
-  margin-top: 28px;
+  margin-left: auto;
+  font-size: 11px;
+}
+#journalClose {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 26px;
+}
+#journal .journalBar:last-of-type {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+#journalZoom,
+#readNote {
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  padding: 0 18px;
+}
+#readNote[aria-expanded='true'],
+#journalZoom[aria-pressed='true'] {
+  background: #372e21;
+}
+#frames button,
+#frames img {
+  border-radius: 6px;
 }
 #journal {
   background: #0c0c0b;
@@ -791,7 +898,6 @@ canvas {
   overflow-wrap: anywhere;
 }
 #journalClose {
-  font-size: 34px;
   width: 44px;
   flex-shrink: 0;
 }
@@ -866,42 +972,53 @@ canvas {
 }
 @media (max-width: 960px) {
   #albums {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-columns: 44%;
   }
 }
 @media (max-width: 680px) {
   .journalHead {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .journalHead > div:first-child {
+    width: 100%;
+  }
+  .journalHead a {
+    margin-left: 0;
+  }
+  .albumNav {
+    margin-left: auto;
+    gap: 6px;
   }
   .journalHead h2 {
     font-size: clamp(48px, 13vw, 74px);
   }
   #albums {
-    gap: 20px 12px;
-    margin-top: 23px;
-  }
-  #albums figure:first-child,
-  #albums figure:last-child:nth-child(even) {
-    grid-column: 1/-1;
-  }
-  #albums figcaption {
-    padding-top: 8px;
+    grid-auto-columns: 84%;
+    margin: 24px calc(-1 * var(--edge)) 0;
+    padding-inline: var(--edge);
+    scroll-padding-inline: var(--edge);
   }
   .albumTitle {
-    font-size: 23px;
+    font-size: 27px;
     min-height: 0;
   }
-  #albums figure:first-child .albumTitle {
-    font-size: 32px;
+  #albums figcaption {
+    padding-top: 15px;
   }
   .stack {
-    top: 8px;
-    right: 8px;
-    padding: 6px 10px;
-    font-size: 11px;
+    top: 10px;
+    right: 10px;
   }
-  #albums figcaption a {
+  #journalZoom,
+  #readNote {
+    padding: 0 10px;
+  }
+  .albumFoot {
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .feedCredit {
     font-size: 10px;
   }
   .journalBar {
@@ -1263,66 +1380,121 @@ canvas {
 .exhibitionInfo h2 em {
   color: var(--gold);
 }
-.exhibitionInfo p {
-  max-width: 350px;
-  margin: 0 0 5px;
-  color: #d2cfc6;
-  line-height: 1.6;
-  text-wrap: pretty;
-}
 #enterGallery {
-  position: relative;
-  display: block;
-  width: 100%;
-  overflow: hidden;
+  padding: 16px 23px;
+  border-radius: 36px;
+  background: var(--paper);
+  color: #1a1a17;
 }
-#enterGallery img {
+#enterGallery:hover {
+  background: #ffe3b5;
+}
+#galleryWindow {
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  touch-action: pan-y;
+}
+#galleryWall {
+  position: relative;
+  flex: none;
+  width: 100%;
+  transform: translateX(var(--offset, 0px));
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#galleryWall img {
   width: 100%;
   height: auto;
   display: block;
-  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#enterGallery span {
+#galleryWall button {
   position: absolute;
-  left: 50%;
-  bottom: 7%;
-  transform: translateX(-50%);
-  padding: 15px 24px;
-  background: #10100ef2;
-  border: 1px solid #fff5;
-  border-radius: 32px;
-  white-space: nowrap;
+  top: 22%;
+  height: 58%;
+  width: 25%;
+  left: 2%;
 }
-#enterGallery:focus-visible {
-  outline-offset: -4px;
+#galleryWall button:nth-of-type(2) {
+  left: 39%;
+  width: 22%;
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #enterGallery:hover img {
-    transform: scale(1.04);
-  }
+#galleryWall button:nth-of-type(3) {
+  left: 73%;
+}
+#galleryWall button span {
+  display: inline-block;
+  padding: 12px 18px;
+  background: #101010cf;
+  backdrop-filter: blur(12px);
+  font-size: 14px;
+  border-radius: 26px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+#galleryWall button:is(:hover, :focus-visible) span {
+  opacity: 1;
+  transform: none;
+}
+.galleryFoot {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  align-items: center;
+  padding: 24px var(--edge);
+  text-align: center;
+}
+.galleryFoot .label:after {
+  content: ' / ';
+  color: #fff7;
+  margin: 0 10px;
+}
+.galleryFoot button,
+#wallTitle {
+  display: none;
+}
+.wallHint {
+  color: #e3ded4;
+  font-size: 14px;
 }
 @media (max-width: 850px) {
   .exhibitionInfo {
     display: block;
-    padding: 54px var(--edge) 28px;
+    padding: 50px var(--edge) 28px;
   }
   .exhibitionInfo h2 {
     font-size: clamp(39px, 11vw, 66px);
   }
-  .exhibitionInfo p {
-    margin-top: 16px;
-  }
-  #enterGallery img {
-    height: clamp(320px, 70vw, 435px);
-    object-fit: cover;
-  }
-  #enterGallery span {
+  #enterGallery {
+    margin-top: 22px;
     font-size: 14px;
-    bottom: 4%;
-    padding: 13px 21px;
+    padding: 12px 18px;
+  }
+  #galleryWall {
+    width: clamp(840px, 265vw, 1380px);
+  }
+  .galleryFoot {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .galleryFoot button {
+    display: grid;
+    margin: 0;
+    flex: none;
+  }
+  .galleryFoot .label:after,
+  .wallHint {
+    display: none;
+  }
+  #wallTitle {
+    display: block;
+    margin-top: 6px;
+    font: clamp(19px, 5.2vw, 30px) / 1 Display;
+    letter-spacing: -0.025em;
   }
 }
-
 /* Opening spread */
 #home {
   --edge: 5.4vw;
@@ -2340,7 +2512,9 @@ button[data-icon] svg {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #enterGallery img,
+  #galleryWall,
+  #galleryWall button span,
+  .albumPreviews img,
   .openPrint img,
   #filmstrip button,
   #menu i {
