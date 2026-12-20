@@ -9,9 +9,11 @@ Use Python 3 to run `python3 -m http.server 8000 --bind 127.0.0.1` here. The com
 
 Use Node 22 with npm for catalog work. Run `npm ci`, `npm test`, `npm run sync`, and `sha256sum --check SHA256SUMS`. Review changes before committing. The GitHub workflow performs sync on photo pushes to main, on schedule and on request. Commit the catalog and generated images with photo changes for immediate Pages deployment. Workflow commits using the default GitHub token may require a subsequent human push to trigger a Pages rebuild.
 
-The opening **Watch the story** button plays a one-minute, ten-scene essay. The paired landscape and portrait scene IDs in `initEssay` are curated independently of upload order. Keep these IDs and the chapter details available when updating the archive. The essay is silent and supports pause, replay, direct navigation, and reduced motion.
+The opening **Watch the story** button plays a one-minute, ten-scene essay. The paired landscape and portrait scene IDs in `initEssay` are curated independently of upload order. Keep these IDs and the chapter details available when updating the archive. Sound starts muted. Choose **Sound** during the story or in the museum to play Afterlight, an original instrumental score. The essay supports pause, replay, direct navigation, and reduced motion.
 
 Choose the frame count on the homepage for the full light table, or **Light table** in the archive for the current selection. The colour sequence is curated by ID in app.js. Newly added photos follow it until curated. Open a photograph and choose **Postcard** to download an attributed JPG with a palette sampled locally from the image. Native file sharing appears on supported devices.
+
+Open **Museum** or follow `#museum/2` for the virtual exhibition. Tap a side frame, swipe, use the arrow keys or choose a chapter. Tap the central print for its photograph. **Start tour** advances every seven seconds. **Closer** changes viewing distance. The **Wall**, **Frame** and **Height** controls adjust the hanging. WebGL loads on demand, with a flat photo viewer when unavailable.
 
 ## Curate the collection
 

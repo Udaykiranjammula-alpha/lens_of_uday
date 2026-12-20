@@ -9,7 +9,7 @@ fi
 sha256sum --check --quiet SHA256SUMS
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-tar -czf "$tmp/archive.tar.gz" photos photos.json SHA256SUMS _archive images assets index.html app.js postcard.js museum.js style.css sw.js scripts package.json package-lock.json .github README.md LICENSE .gitignore
+tar -czf "$tmp/archive.tar.gz" photos photos.json SHA256SUMS _archive images assets index.html app.js postcard.js gallery.js museum.js style.css sw.js scripts package.json package-lock.json .github README.md LICENSE .gitignore
 tar -xzf "$tmp/archive.tar.gz" -C "$tmp"
 (cd "$tmp" && sha256sum --check --quiet SHA256SUMS)
 cp -n "$tmp/archive.tar.gz" "$destination"

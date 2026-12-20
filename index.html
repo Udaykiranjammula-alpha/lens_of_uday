@@ -21,8 +21,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=vol2" />
-    <script type="module" src="app.js?v=vol2"></script>
+    <link rel="stylesheet" href="style.css?v=vol3" />
+    <script type="module" src="app.js?v=vol3"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -62,7 +62,8 @@
             ><button data-mode="museum">Museum</button
             ><a href="#about">About</a>
           </nav>
-          <a class="saved" href="#saved"
+          <button class="mobileMuseum" data-mode="museum">Museum</button
+          ><a class="saved" aria-label="Saved photographs" href="#saved"
             ><svg
               width="16"
               height="20"
@@ -135,6 +136,28 @@
             <p class="lead"></p>
           </div>
         </div>
+      </section>
+      <section id="exhibition" aria-labelledby="museumTitle">
+        <div class="exhibitionInfo">
+          <div>
+            <div class="label">Virtual exhibition</div>
+            <h2 id="museumTitle">Inside the <em>museum</em></h2>
+          </div>
+          <p>
+            Walk through five chapters of Gaddamunugu. Turn on
+            <em>Afterlight</em>, the original score, or explore in silence.
+          </p>
+        </div>
+        <button id="enterGallery" disabled>
+          <img
+            loading="lazy"
+            width="1920"
+            height="739"
+            src="assets/exhibition.jpg"
+            alt="Three sunset prints on the curved gallery wall"
+          />
+          <span class="outbound">Enter the museum</span>
+        </button>
       </section>
       <section id="latest" class="wrap" aria-labelledby="latestHeading">
         <div class="journalHead">
@@ -319,6 +342,22 @@
       <div id="screen"></div>
       <div class="filmTop">
         <span class="label">Lens of Uday</span
+        ><button
+          class="sound"
+          aria-pressed="false"
+          title="Afterlight · Original instrumental score"
+        >
+          <svg
+            viewBox="0 0 22 22"
+            width="21"
+            height="21"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9v4M7 6v10M11 2v18M15 7v8M19 9v4" /></svg
+          >Sound</button
         ><button class="circle" aria-label="Close story" id="exitFilm">
           ×
         </button>
@@ -389,11 +428,30 @@
     </dialog>
     <dialog id="viewer" aria-label="Photograph viewer">
       <div class="bar">
-        <span id="position"></span><button id="save">Save</button
-        ><button id="share">Share</button
+        <span id="position"></span>
+        <select id="wing" aria-label="Gallery chapter" hidden>
+          <option value="">All chapters</option></select
+        ><button
+          class="sound"
+          aria-pressed="false"
+          title="Afterlight · Original instrumental score"
+        >
+          <svg
+            viewBox="0 0 22 22"
+            width="21"
+            height="21"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9v4M7 6v10M11 2v18M15 7v8M19 9v4" /></svg
+          >Sound</button
+        ><button id="save">Save</button><button id="share">Share</button
         ><button id="close" aria-label="Close viewer">×</button>
       </div>
       <div id="stage">
+        <div id="museumLoading" hidden>Hanging the exhibition…</div>
         <img id="full" draggable="false" alt="" /><canvas hidden></canvas>
         <div id="pair" hidden>
           <img alt="" /><input
@@ -404,6 +462,12 @@
             aria-label="Reveal earlier photograph"
           />
         </div>
+        <div
+          id="roomStrip"
+          role="group"
+          aria-label="Nearby prints"
+          hidden
+        ></div>
         <button class="circle prev" aria-label="Previous photograph"></button
         ><button class="circle next" aria-label="Next photograph"></button>
       </div>
@@ -416,8 +480,8 @@
         ><button id="mode">Museum</button
         ><button id="postcard">Postcard</button>
         <div id="room" hidden>
-          <button id="wall">Wall</button><button id="frame">Frame</button
-          ><button id="place">Height</button>
+          <button id="approach">Closer</button><button id="wall">Wall</button
+          ><button id="frame">Frame</button><button id="place">Height</button>
         </div>
         <button id="compare" hidden>Then &amp; now</button>
         <button id="aperture" hidden>Aperture</button>

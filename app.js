@@ -34,6 +34,45 @@ const chapters = [
 const pad = (n) => String(n).padStart(2, '0')
 const image = (p, w = 1440, type = 'webp') =>
   'images/' + p.id + '-' + w + '.' + type
+// The score is fetched only after a visitor enables it.
+function soundtrack(button, loop, position, isPlaying = () => true) {
+  const track = new Audio()
+  track.preload = 'none'
+  track.loop = loop
+  track.volume = 0.55
+  let enabled = false
+  function stop() {
+    track.pause()
+    button.setAttribute('aria-pressed', 'false')
+    enabled = false
+  }
+  function sync(running = true) {
+    if (!enabled) return
+    if (!running) {
+      track.pause()
+      return
+    }
+    if (position) track.currentTime = position()
+    track.play().catch((error) => {
+      if (error.name === 'AbortError') return
+      stop()
+      button.title = 'Sound unavailable. Tap to retry.'
+    })
+  }
+  button.onclick = () => {
+    if (enabled) {
+      stop()
+      return
+    }
+    if (!isPlaying()) return
+    if (!track.src) track.src = 'assets/afterlight.mp3'
+    enabled = true
+    button.setAttribute('aria-pressed', 'true')
+    sync()
+  }
+  return { stop, sync }
+}
+const museumSound = soundtrack($('#viewer .sound'), true)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const viewer = $('#viewer'),
   full = $('#full'),
@@ -149,15 +188,23 @@ function filters() {
     button.disabled = !list.length
 }
 function route() {
+  returnList = null
   if ($('#essay').open) $('#essay').close()
   if ($('#printView').open) $('#printView').close()
-  if (viewer.open) viewer.close()
+  if (viewer.open) {
+    pause()
+    museumSound.stop()
+    scene?.clear()
+    viewer.close()
+  }
   if (tableView.open) tableView.close()
   if (journal.open) journal.close()
   const hash = location.hash
   $('#year').value = $('#season').value = ''
   filters()
-  if (hash.startsWith('#photo/')) {
+  if (hash === '#museum' || hash.startsWith('#museum/')) {
+    open(byId(hash.split('/')[1]) || byId(2), 'museum', true)
+  } else if (hash.startsWith('#photo/')) {
     const p = byId(hash.slice(7))
     if (p) open(p, 'photo', true)
     else $('#description').textContent = 'Photograph unavailable.'
@@ -172,13 +219,13 @@ function pause() {
   clearInterval(timer)
   timer = null
   viewer.classList.remove('playing')
-  $('#play').textContent = 'Play'
+  $('#play').textContent = museum ? 'Start tour' : 'Play'
 }
 function play() {
   if (timer) return pause()
   showControls()
-  viewer.classList.add('playing')
-  timer = setInterval(() => step(1), 5500)
+  if (!museum) viewer.classList.add('playing')
+  timer = setInterval(() => step(1), museum ? 7000 : 5500)
   $('#play').textContent = 'Pause'
 }
 function pan() {
@@ -194,7 +241,32 @@ function pan() {
     'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
   $('#zoom').textContent = zoom === 1 ? 'Zoom +' : 'Fit'
 }
+function renderStrip() {
+  const strip = $('#roomStrip')
+  strip.hidden = !museum || list.length < 2
+  strip.replaceChildren()
+  if (strip.hidden) return
+  const index = list.indexOf(current)
+  const count = Math.min(5, list.length)
+  for (let i = 0; i < count; i++) {
+    const offset = i - Math.floor(count / 2)
+    const p = list[(index + offset + list.length) % list.length]
+    const button = element('button', '')
+    const img = new Image()
+    img.alt = p.title
+    img.src = image(p, 600)
+    button.setAttribute('aria-current', String(!offset))
+    button.append(img)
+    button.onclick = () => {
+      pause()
+      if (offset) step(offset)
+      else $('#mode').click()
+    }
+    strip.append(button)
+  }
+}
 function display() {
+  renderStrip()
   const p = current
   zoom = 1
   x = y = 0
@@ -237,7 +309,21 @@ function display() {
     $('#meta').textContent = earlier.captured + ' / ' + p.captured
   }
   $('#postcard').hidden = lens || museum
+  viewer.classList.toggle('visiting', museum)
+  $('#viewer .sound').hidden = !museum
+  if (!museum) museumSound.stop()
   $('#room').hidden = !museum
+  $('#wing').hidden = !museum
+  if (!timer) $('#play').textContent = museum ? 'Start tour' : 'Play'
+  if (museum) {
+    $('#wing').value = galleryChapter
+    $('#meta').textContent = [
+      chapters.find((c) => c[0] === p.collection)?.[1],
+      p.location,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
   $('#compare').textContent = 'Then & now'
   $('#mode').textContent = museum ? 'Photograph' : 'Museum'
   $('#zoom').hidden = museum || lens
@@ -247,32 +333,51 @@ function display() {
   ))
     node.hidden = lens
   if (!lens) {
-    history.replaceState(null, '', '#photo/' + p.id)
+    history.replaceState(null, '', (museum ? '#museum/' : '#photo/') + p.id)
     full.src = image(p)
     full.alt = p.alt || p.title
   }
   canvas.hidden = !(museum || lens)
   full.hidden = !canvas.hidden
   if (!canvas.hidden) render3D(++generation)
-  else generation++
+  else {
+    generation++
+    scene?.clear()
+    $('#approach').textContent = 'Closer'
+    $('#museumLoading').hidden = true
+  }
 }
 async function render3D(token) {
+  const pending = setTimeout(() => {
+    if (token === generation) $('#museumLoading').hidden = false
+  }, 450)
   try {
-    const { create } = await import('./museum.js')
+    const { create } = await import('./museum.js?v=vol3')
     if (token !== generation) return
     scene ??= create(canvas)
-    await scene.show(current, lens)
+    await scene.show(current, lens, list)
   } catch (error) {
     if (token !== generation) return
     museum = lens = false
+    pause()
     display()
     $('#status').textContent = '3D unavailable. Showing the photograph instead.'
+  } finally {
+    clearTimeout(pending)
+    if (token === generation) $('#museumLoading').hidden = true
   }
 }
+let galleryChapter = '',
+  returnList
 function open(p, mode = 'photo', direct = false) {
   if (!p) return
-  origin = direct ? '#archive' : location.hash
+  origin = direct ? (mode === 'museum' ? '#home' : '#archive') : location.hash
   if (!list.includes(p) || mode === 'lens') list = photos
+  galleryChapter =
+    chapters.find(
+      ([slug]) => list.length && list.every((item) => item.collection === slug),
+    )?.[0] || ''
+  $('#approach').textContent = 'Closer'
   current = p
   museum = mode === 'museum'
   lens = mode === 'lens'
@@ -293,6 +398,10 @@ function close() {
       origin || location.pathname + location.search,
     )
   viewer.close()
+  if (returnList) {
+    list = returnList
+    returnList = null
+  }
   if (origin === '#saved') filters()
   else if (
     list === photos &&
@@ -308,6 +417,8 @@ viewer.oncancel = (e) => {
 }
 viewer.onclose = () => {
   if (viewer.open) return
+  museumSound.stop()
+  $('#museumLoading').hidden = true
   document.title = 'Lens of Uday — Gaddamunugu, India'
   pause()
   generation++
@@ -315,6 +426,12 @@ viewer.onclose = () => {
 }
 $('#close').onclick = close
 $('#play').onclick = play
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && viewer.open) {
+    pause()
+    museumSound.stop()
+  }
+})
 $('#zoom').onclick = () => {
   pause()
   zoom = zoom === 1 ? 2.5 : 1
@@ -358,8 +475,40 @@ $('#share').onclick = async () => {
   }
 }
 $('#mode').onclick = () => {
+  pause()
   museum = !museum
   display()
+}
+$('#wing').onchange = () => {
+  pause()
+  returnList ??= list
+  galleryChapter = $('#wing').value
+  list = galleryChapter
+    ? photos.filter((p) => p.collection === galleryChapter)
+    : photos
+  current = list[0]
+  display()
+}
+$('#approach').onclick = () => {
+  $('#approach').textContent = scene?.adjust('close') ? 'Step back' : 'Closer'
+}
+let press
+canvas.onpointerdown = (e) => {
+  press = [e.clientX, e.clientY]
+}
+canvas.onclick = (e) => {
+  if (
+    !museum ||
+    !press ||
+    Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 10
+  )
+    return
+  const slot = scene?.pick(e)
+  if (slot === 0) $('#mode').click()
+  else if (slot) {
+    pause()
+    step(slot)
+  }
 }
 for (const key of ['wall', 'frame', 'place', 'aperture'])
   $('#' + key).onclick = () => scene?.adjust(key)
@@ -373,7 +522,7 @@ swipe(stage, (d) => {
   if (zoom === 1 && !lens && $('#pair').hidden) step(d)
 })
 viewer.onkeydown = (e) => {
-  if (e.target.type === 'range') return
+  if (e.target.type === 'range' || e.target.tagName === 'SELECT') return
   if (!lens && ['ArrowLeft', 'ArrowRight'].includes(e.key))
     step(e.key === 'ArrowLeft' ? -1 : 1)
 }
@@ -455,6 +604,8 @@ async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
   for (const [index, [slug, title, id]] of chapters.entries()) {
     $('#collection').add(new Option(title, slug))
+    if (photos.some((p) => p.collection === slug))
+      $('#wing').add(new Option(title, slug))
     const frame = element('button', '')
     frame.setAttribute('aria-label', title)
     frame.setAttribute('aria-pressed', index === 0)
@@ -509,9 +660,20 @@ async function start() {
   $('#daily img').loading = 'lazy'
   $('#daily').onclick = () => open(daily)
   $('#lens').onclick = () => open(photos[0], 'lens')
+  $('#enterGallery').disabled = false
+  $('#enterGallery').onclick = () => {
+    returnList = list
+    list = photos
+    open(byId(14) || photos[0], 'museum')
+  }
   for (const b of document.querySelectorAll('[data-mode]'))
-    b.onclick = () =>
-      open(b.closest('nav') ? photos[0] : list[0], b.dataset.mode)
+    b.onclick = () => {
+      if (b.closest('#home')) {
+        returnList = list
+        list = photos
+        open(byId(chapters[chapter][2]), 'museum')
+      } else open(list[0], b.dataset.mode)
+    }
   window.onhashchange = route
   route()
 }
@@ -612,6 +774,12 @@ function initEssay() {
     frame = -1,
     loop,
     request = 0
+  const filmSound = soundtrack(
+    $('#essay .sound'),
+    false,
+    () => elapsed,
+    () => playing,
+  )
   const clock = (n) => pad(Math.floor(n / 60)) + ':' + pad(Math.floor(n % 60))
   const source = (i) => byId(scenes[i][innerWidth < innerHeight ? 1 : 0])
   const cues = scenes.map(([, , text], i) => {
@@ -680,12 +848,14 @@ function initEssay() {
   function setPlaying(value) {
     clearInterval(loop)
     playing = value
+    $('#essay .sound').disabled = !value
     dialog.classList.toggle('paused', !value)
     if (value) {
       if (elapsed >= total) elapsed = 0
       previous = performance.now()
       loop = setInterval(tick, 50)
     }
+    filmSound.sync(value)
     $('#toggleFilm').textContent = value
       ? 'Pause'
       : elapsed === total
@@ -722,6 +892,7 @@ function initEssay() {
     if (document.hidden && dialog.open) setPlaying(false)
   })
   dialog.onclose = () => {
+    filmSound.stop()
     clearInterval(loop)
     request++
     screen.replaceChildren()
