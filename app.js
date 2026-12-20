@@ -142,7 +142,7 @@ const reel = [
   { wide: 2, portrait: 4 },
   { wide: 6, portrait: 9 },
   { wide: 23, portrait: 25 },
-  { wide: 16, portrait: 16 },
+  { wide: 16, portrait: 16, detail: 31 },
   { wide: 44, portrait: 43 },
 ]
 const portrait = matchMedia('(orientation: portrait)')
@@ -150,12 +150,47 @@ function currentCover() {
   const frame = reel[chapter]
   return byId(portrait.matches ? frame.portrait : frame.wide)
 }
+const lighting = $('#lighting')
+function reflectLighting() {
+  const night = document.documentElement.classList.contains('night')
+  lighting.setAttribute('aria-pressed', night)
+  lighting.title = night ? 'Switch to photo book' : 'Switch to dark mode'
+  $('meta[name=theme-color]').content = night ? '#080808' : '#f5f1e8'
+}
+reflectLighting()
+lighting.onclick = () => {
+  const night = document.documentElement.classList.toggle('night')
+  reflectLighting()
+  try {
+    localStorage.setItem('lou:night', String(night))
+  } catch {}
+}
+function updateCompanion() {
+  const frame = reel[chapter]
+  const detail = byId(
+    frame.detail || (portrait.matches ? frame.wide : frame.portrait),
+  )
+  const button = $('#companion')
+  button.hidden = !detail
+  if (!detail) return
+  button.querySelector('img').src = image(detail, 600)
+  button.setAttribute(
+    'aria-label',
+    'View companion photograph · ' + detail.title,
+  )
+  button.onclick = () => {
+    returnList = list
+    list = photos.filter((p) => p.collection === detail.collection)
+    open(detail)
+  }
+}
 function cover(n) {
   chapter = (n + chapters.length) % chapters.length
   if (!photos.length) return
   const [slug, title] = chapters[chapter]
   const p = byId(reel[chapter].wide)
   transitionPhoto($('#land'), p)
+  updateCompanion()
   for (const [i, button] of [...$('#filmstrip').children].entries())
     button.setAttribute('aria-pressed', i === chapter)
   $('#chapter').textContent = pad(chapter + 1)
@@ -692,8 +727,9 @@ $('#filmstrip').onkeydown = (event) => {
   $('#filmstrip').children[chapter].focus({ preventScroll: true })
 }
 portrait.onchange = () => {
-  if (photos.length)
-    $('#land img').alt = currentCover().alt || currentCover().title
+  if (!photos.length) return
+  updateCompanion()
+  $('#land img').alt = currentCover().alt || currentCover().title
 }
 swipe($('#home'), (d) => cover(chapter + d))
 swipe(stage, (d) => {
@@ -710,7 +746,7 @@ function menu(show) {
   $('#menu').setAttribute('aria-label', show ? 'Close menu' : 'Open menu')
   document.body.classList.toggle('menuOpen', show)
   for (const section of document.querySelectorAll(
-    'main>section:not(#home),footer,.intro,.base',
+    'main>section:not(#home),footer,.intro,.base,#companion',
   ))
     section.inert = show
   if (show) $('#links a').focus({ preventScroll: true })
@@ -893,6 +929,7 @@ async function start() {
     $('#covers').append(collectionCard(index, quantity))
   }
   $('#land img').alt = currentCover().alt || currentCover().title
+  updateCompanion()
   $('#expandCover').disabled = false
   $('#expandCover').onclick = () => {
     returnList = list

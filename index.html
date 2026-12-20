@@ -21,7 +21,16 @@
       property="og:description"
       content="Explore five chapters of Gaddamunugu through Udaykiran Jammula’s photographs."
     />
-    <meta name="theme-color" content="#080808" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <script>
+      // Restore the chosen layout before the first paint.
+      try {
+        document.documentElement.classList.toggle(
+          'night',
+          localStorage.getItem('lou:night') === 'true',
+        )
+      } catch {}
+    </script>
     <link
       rel="preload"
       href="assets/cormorant-garamond-latin-500-normal.woff2"
@@ -29,8 +38,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition8" />
-    <script type="module" src="app.js?v=edition8"></script>
+    <link rel="stylesheet" href="style.css?v=edition9" />
+    <script type="module" src="app.js?v=edition9"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -73,6 +82,30 @@
             <a href="#archive">Archive</a>
             <a href="#about">About</a>
           </nav>
+          <button id="lighting" aria-label="Dark mode" aria-pressed="false">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                class="moon"
+                d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z"
+              />
+              <g class="sun">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+                />
+              </g>
+            </svg>
+          </button>
           <a class="saved" aria-label="Saved photographs" href="#saved">
             <svg
               width="18"
@@ -152,7 +185,7 @@
                 <path d="M0 8h19m-7-7 7 7-7 7" />
               </svg>
             </a>
-            <button id="watch" disabled>
+            <button id="watch" aria-label="Watch the one-minute film" disabled>
               <svg
                 viewBox="0 0 44 44"
                 width="44"
@@ -172,6 +205,7 @@
             </button>
           </div>
         </div>
+        <button id="companion" hidden><img alt="" /></button>
         <div class="base">
           <div class="reel">
             <button

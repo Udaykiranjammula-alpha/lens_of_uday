@@ -2482,7 +2482,7 @@ body.menuOpen header.returning {
 }
 @media (prefers-reduced-motion: no-preference) {
   header.returning,
-  nav.open {
+  nav.open > * {
     animation: reveal 0.32s ease-out;
   }
   @keyframes reveal {
@@ -2948,5 +2948,464 @@ button[data-icon] svg {
   }
   .mosaic .openPrint {
     letter-spacing: 0;
+  }
+}
+/* Reader-selected lighting. The museum, journal and viewers keep their dark surround. */
+#lighting {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+}
+#lighting:hover {
+  background: #8882;
+}
+#companion,
+.moon + .sun,
+.night .moon {
+  display: none;
+}
+.night #lighting .sun {
+  display: block;
+}
+@media (max-width: 960px) {
+  #lighting {
+    margin-left: auto;
+  }
+  header .saved {
+    margin-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  #home {
+    --edge: 4vw;
+  }
+  header .brand {
+    font-size: 22px;
+    gap: 6px;
+  }
+  header .brand svg {
+    width: 29px;
+  }
+  header .saved,
+  header .openTable,
+  #lighting,
+  header #menu {
+    width: 38px;
+    padding: 0;
+    flex: none;
+  }
+  header #menu {
+    margin: 0 -6px 0 0;
+  }
+  #savedCount {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 10px;
+  }
+}
+.night #collections,
+.night #archive {
+  --ink: #faf5ea;
+  --muted: #e4c391;
+  --divider: #fff3;
+  background: #121311;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.night #archive option {
+  background: #121311;
+}
+.night #collections :is(em, .label, small, a:hover),
+.night #search::placeholder {
+  color: var(--muted);
+}
+.night #archive :is(#favorites, .viewSwitch button)[aria-pressed='true'],
+.night #archive .bookmark:is(:hover, [aria-pressed='true']) {
+  background: var(--paper);
+  color: #181916;
+}
+.night #archive .openPrint:hover {
+  color: var(--gold);
+}
+html:not(.night) #home {
+  --accent: #965028;
+  --ink: #1d2522;
+  --line: #27292336;
+  --edge: 4.4vw;
+  --mast: clamp(76px, 11svh, 110px);
+  --foot: clamp(90px, 14svh, 140px);
+  --space: clamp(17px, 3svh, 38px);
+  --split: 43%;
+  --round: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+html:not(.night) #home :focus-visible {
+  outline-color: var(--accent);
+}
+html:not(.night) header {
+  height: var(--mast);
+  border-color: var(--line);
+}
+html:not(.night) body:not(.menuOpen) header:not(.returning) .brand svg {
+  color: var(--accent);
+}
+html:not(.night) body:not(.menuOpen) header:not(.returning) #savedCount {
+  color: var(--accent);
+}
+html:not(.night) header.returning,
+.menuOpen header {
+  color: #fff9ec;
+}
+html:not(.night)
+  body:not(.menuOpen)
+  header:not(.returning)
+  :is(a, button):hover {
+  color: var(--accent);
+}
+html:not(.night) body:not(.menuOpen) header:not(.returning) button.openTable {
+  background: var(--ink);
+  color: white;
+  backdrop-filter: none;
+  border: 0;
+}
+html:not(.night)
+  body:not(.menuOpen)
+  header:not(.returning)
+  button.openTable:hover {
+  background: var(--accent);
+}
+html:not(.night) #home > picture {
+  inset: calc(var(--mast) + var(--space)) var(--edge)
+    calc(var(--foot) + var(--space)) var(--split);
+  border-radius: var(--round);
+  background: #273238;
+}
+html:not(.night) #home:after {
+  display: none;
+}
+html:not(.night) .intro {
+  width: 40%;
+  margin: calc(var(--mast) - var(--foot)) 0 0;
+}
+html:not(.night) .byline {
+  color: var(--accent);
+  letter-spacing: 0.16em;
+  font-weight: 500;
+}
+html:not(.night) h1 {
+  font-size: min(7.55vw, 14svh);
+  margin: 3.8svh 0 3svh -0.04em;
+  letter-spacing: -0.065em;
+}
+html:not(.night) h1 em {
+  color: var(--accent);
+}
+html:not(.night) #coverNote {
+  margin: 0 0 4svh;
+  color: #4c5046;
+  text-shadow: none;
+  font-size: clamp(15px, 1.19vw, 21px);
+  max-width: 85%;
+}
+html:not(.night) #feature {
+  color: #fffdf5;
+  background: var(--ink);
+}
+html:not(.night) #feature:hover {
+  background: var(--accent);
+}
+html:not(.night) #watch {
+  color: var(--ink);
+  text-shadow: none;
+}
+html:not(.night) #watch svg {
+  background: transparent;
+}
+html:not(.night) #watch:is(:hover, :focus-visible),
+html:not(.night) #watch small {
+  color: var(--accent);
+}
+html:not(.night) #home .base {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2vw;
+  bottom: 0;
+  height: var(--foot);
+  border-top: 1px solid var(--line);
+}
+html:not(.night) .reel {
+  grid-column: 2;
+  grid-row: 1;
+  position: static;
+  margin: 0;
+  gap: 8px;
+}
+html:not(.night) .reel span {
+  display: none;
+}
+html:not(.night) .reel button {
+  color: var(--ink);
+  background: none;
+  border: 1px solid #1c292451;
+  backdrop-filter: none;
+}
+html:not(.night) .reel button:hover {
+  color: var(--paper);
+  background: var(--ink);
+}
+html:not(.night) #expandCover {
+  position: absolute;
+  right: 16px;
+  bottom: calc(100% + var(--space) + 16px);
+  color: white;
+  border: 1px solid #fff9;
+  background: #0914217a;
+  backdrop-filter: blur(12px);
+}
+html:not(.night) #expandCover:hover {
+  background: #101311;
+}
+html:not(.night) #filmstrip {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.2vw;
+}
+html:not(.night) #filmstrip button {
+  border: 0;
+  padding: 0;
+  display: flex;
+  height: auto;
+  width: auto;
+  align-items: center;
+  gap: 1vw;
+  opacity: 1;
+  text-align: left;
+}
+html:not(.night) #filmstrip picture {
+  display: block;
+  flex: none;
+  width: clamp(50px, 5vw, 96px);
+  height: clamp(44px, 4vw, 80px);
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+html:not(.night) #filmstrip button[aria-pressed='true'] picture {
+  border-color: var(--accent);
+}
+html:not(.night) #filmstrip button:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+}
+html:not(.night) #filmstrip .frameName {
+  font-size: clamp(13px, 0.99vw, 19px);
+}
+html:not(.night) #filmstrip small {
+  color: #635e55;
+}
+@media (min-width: 1000px) and (min-height: 620px) {
+  html:not(.night) #companion {
+    display: block;
+    position: absolute;
+    bottom: calc(var(--foot) + var(--space) + 4svh);
+    left: calc(var(--split) - 3.4vw);
+    border: clamp(5px, 0.55vw, 11px) solid #fffdf6;
+    background: #fffdf6;
+    padding-bottom: 1vw;
+    transform: rotate(-7deg);
+    width: min(12.7vw, 19svh);
+    aspect-ratio: 0.79;
+    box-shadow: 1px 8px 24px #14201d4a;
+    transition: transform 0.4s;
+  }
+  #companion img {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    height: calc(100% - 1vw);
+  }
+  #companion:is(:hover, :focus-visible) {
+    transform: rotate(-2deg) translateY(-6px);
+  }
+}
+@media (max-width: 1230px) {
+  html:not(.night) .heroActions {
+    gap: 16px;
+    font-size: 13px;
+  }
+  html:not(.night) #feature {
+    padding: 15px 16px;
+    gap: 10px;
+  }
+  html:not(.night) #watch {
+    gap: 7px;
+  }
+  html:not(.night) #watch svg {
+    width: 36px;
+  }
+  html:not(.night) #filmstrip button {
+    gap: 6px;
+  }
+  html:not(.night) #filmstrip small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 960px) {
+  html:not(.night) #home {
+    --foot: 94px;
+    --mast: 80px;
+  }
+  html:not(.night) #filmstrip picture {
+    width: 100%;
+    height: 58px;
+  }
+  html:not(.night) .frameName {
+    display: none;
+  }
+  html:not(.night) .menuOpen nav.open {
+    height: calc(100dvh - var(--mast));
+  }
+}
+@media (max-width: 960px) and (orientation: portrait) {
+  html:not(.night) #home {
+    --edge: 4vw;
+    --mast: clamp(64px, 9svh, 84px);
+    --foot: clamp(68px, 10svh, 108px);
+    --actions: clamp(72px, 11svh, 102px);
+    --space: 0px;
+    --split: var(--edge);
+    --round: 14px;
+    min-height: 510px;
+  }
+  html:not(.night) #home > picture,
+  html:not(.night) #home:after {
+    inset: var(--mast) var(--edge) calc(var(--foot) + var(--actions))
+      var(--edge);
+    border-radius: var(--round);
+  }
+  html:not(.night) #home:after {
+    display: block;
+    background: linear-gradient(#0a152326, transparent 35%, #06121ada);
+  }
+  html:not(.night) header {
+    border: 0;
+  }
+  html:not(.night) body:not(.menuOpen) header:not(.returning) button.openTable {
+    background: transparent;
+    color: var(--ink);
+  }
+  html:not(.night) .intro {
+    width: auto;
+    position: absolute;
+    margin: 0;
+    left: 10vw;
+    right: 10vw;
+    bottom: calc(var(--foot) + var(--actions) + 4svh);
+  }
+  html:not(.night) .byline {
+    color: #ffdfa2;
+  }
+  html:not(.night) h1 {
+    font-size: min(16.3vw, 11.8svh);
+    color: white;
+    line-height: 0.96;
+    margin: 2svh 0 0;
+    text-shadow: 0 1px 9px #1719124d;
+  }
+  html:not(.night) h1 em {
+    color: #ffdfa8;
+  }
+  html:not(.night) #coverNote {
+    display: none;
+  }
+  html:not(.night) .heroActions {
+    position: absolute;
+    top: calc(100% + 4svh);
+    height: var(--actions);
+    width: calc(100vw - 2 * var(--edge));
+    left: calc(var(--edge) - 10vw);
+    justify-content: space-around;
+    gap: 6px;
+    font-size: clamp(13px, 3.6vw, 18px);
+  }
+  html:not(.night) #feature {
+    padding: 15px 5vw;
+  }
+  html:not(.night) #home .base {
+    gap: 8px;
+  }
+  html:not(.night) #filmstrip picture {
+    height: clamp(44px, 12vw, 76px);
+    padding: 2px;
+  }
+  html:not(.night) #expandCover {
+    top: calc(var(--mast) + var(--foot) + 14px - max(510px, 100svh));
+    right: 14px;
+    bottom: auto;
+  }
+}
+@media (max-width: 960px) and (orientation: landscape) {
+  html:not(.night) #feature svg,
+  html:not(.night) #watch small {
+    display: none;
+  }
+  html:not(.night) #feature {
+    padding: 13px 10px;
+  }
+  html:not(.night) .heroActions {
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  html:not(.night) #home {
+    --mast: 56px;
+    --foot: 64px;
+    --space: 9px;
+  }
+  html:not(.night) #filmstrip .frameName {
+    display: none;
+  }
+  html:not(.night) #filmstrip picture {
+    width: 100%;
+    height: 44px;
+  }
+  html:not(.night) #coverNote {
+    display: none;
+  }
+  html:not(.night) #expandCover {
+    right: 8px;
+    bottom: calc(100% + var(--space) + 8px);
+  }
+}
+
+@media (max-width: 700px) and (orientation: landscape) {
+  html:not(.night) #watch span {
+    display: none;
+  }
+  html:not(.night) #watch {
+    width: 44px;
+    justify-content: center;
+  }
+  html:not(.night) .heroActions {
+    white-space: nowrap;
+  }
+  html:not(.night) .byline {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+    gap: 5px;
+  }
+}
+@media (max-width: 960px) {
+  html:not(.night) body:not(.menuOpen) header.returning {
+    height: 66px;
   }
 }
