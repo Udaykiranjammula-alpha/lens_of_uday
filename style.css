@@ -884,13 +884,27 @@ canvas {
   overflow: hidden;
   aspect-ratio: 1.45;
   border-radius: 4px;
-  background: #171715;
+  background: #8882;
+  font: 13px Mono;
+  color: var(--gold);
 }
 #albums .albumPreviews img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+
   height: 100%;
   object-fit: cover;
   border-radius: 0;
-  transition: transform 0.45s;
+  transition:
+    opacity 0.24s,
+    transform 0.45s;
+}
+#albums .albumPreviews .loaded img {
+  opacity: 1;
+}
+.albumPreviews button:not(.loaded) span {
+  display: none;
 }
 .albumPreviews button:hover img {
   transform: scale(1.08);
@@ -3407,5 +3421,305 @@ html:not(.night) #filmstrip small {
 @media (max-width: 960px) {
   html:not(.night) body:not(.menuOpen) header.returning {
     height: 66px;
+  }
+}
+/* A shared reading surface for the day edition. Film and 3D views retain their dark surround. */
+@media screen {
+  html:not(.night)
+    :is(
+      #exhibition,
+      #latest,
+      #about,
+      footer,
+      #printView,
+      #journal,
+      #tableView,
+      #viewer:not(.visiting, .optical),
+      header.returning,
+      body.menuOpen header,
+      nav.open
+    ) {
+    --gold: #904824;
+    --line: #25292138;
+    color-scheme: light;
+    color: #1d2522;
+    background: var(--paper);
+  }
+  html:not(.night)
+    :is(
+      #latest,
+      #about,
+      #exhibition,
+      footer,
+      #printView,
+      #journal,
+      #tableView,
+      #viewer:not(.visiting, .optical),
+      nav.open
+    )
+    :focus-visible {
+    outline-color: var(--gold);
+  }
+  html:not(.night) :is(#exhibition, footer, #tableView):not([hidden]) {
+    background: #ebe5d9;
+  }
+  html:not(.night) :is(#latest, #about, #exhibition) {
+    border-block-start: 1px solid var(--line);
+  }
+  html:not(.night) :is(.wallHint, #about p, footer span, .tableOrder) {
+    color: #4b5049;
+  }
+  html:not(.night)
+    :is(
+      #enterGallery,
+      #savePrint,
+      #readNote[aria-expanded='true'],
+      #journalZoom[aria-pressed='true']
+    ) {
+    background: #1d2522;
+    color: var(--paper);
+  }
+  html:not(.night) :is(#enterGallery, #savePrint):hover {
+    background: #904824;
+  }
+  html:not(.night) :is(.albumFoot, .galleryFoot) .circle {
+    border-color: var(--line);
+  }
+  html:not(.night) .albumTrack {
+    background: var(--line);
+  }
+  html:not(.night) #galleryWall button span,
+  #contactSheet span,
+  #journalStage .circle,
+  #viewer:not(.visiting) #stage .circle {
+    color: #fff;
+  }
+  html:not(.night) .galleryFoot .label:after {
+    color: #6e695f;
+  }
+  html:not(.night)
+    #home
+    header:is(.returning, body.menuOpen header)
+    .brand
+    svg {
+    color: var(--accent);
+  }
+  html:not(.night)
+    #home
+    header:is(.returning, body.menuOpen header)
+    #savedCount {
+    color: var(--accent);
+  }
+  html:not(.night) #home header.returning .openTable {
+    background: var(--ink);
+    color: white;
+  }
+  html:not(.night) #home header.returning {
+    height: 72px;
+  }
+  html:not(.night) body.menuOpen #home header {
+    height: var(--mast);
+  }
+  html:not(.night) #home header #links > :hover {
+    color: var(--accent);
+  }
+  html:not(.night) body.menuOpen nav.open {
+    height: calc(100dvh - var(--mast));
+  }
+}
+#links img {
+  display: none;
+}
+@media (max-width: 960px) {
+  nav.open {
+    padding-top: 2.5svh;
+    background: #131512;
+    overflow-y: auto;
+  }
+  nav.open > * {
+    gap: 4vw;
+    justify-content: flex-start;
+    font-size: clamp(27px, 6.4vw, 46px);
+    padding: clamp(12px, 2.1svh, 28px) 0;
+  }
+  #links.open img {
+    display: block;
+    width: clamp(63px, 21vw, 120px);
+    aspect-ratio: 1.35;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  #links.open > *:after {
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+  }
+  html:not(.night)
+    #home
+    header:is(.returning, body.menuOpen header)
+    .openTable {
+    color: inherit;
+    background: transparent;
+  }
+}
+:is(.collectionHead, .exhibitionInfo, .journalHead, #about > div) .label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+:is(.collectionHead, .exhibitionInfo, .journalHead, #about > div)
+  .label:before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+}
+#daily {
+  position: relative;
+  display: block;
+}
+#daily img {
+  max-height: none;
+  aspect-ratio: 1.05;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 6px;
+  margin: 0;
+}
+.dailyInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 0;
+  text-align: left;
+}
+#dailyTitle {
+  font: clamp(25px, 2.6vw, 46px) / 1.06 Display;
+  letter-spacing: -0.035em;
+}
+#dailyTitle:after {
+  width: 0.5em;
+  height: 0.5em;
+}
+.aboutActions,
+.footerLinks,
+.colophon,
+.backTop {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 36px);
+  flex-wrap: wrap;
+}
+.aboutActions {
+  margin-top: 30px;
+}
+#lens {
+  margin: 0;
+  padding: 0 20px;
+}
+#about {
+  gap: clamp(28px, 7vw, 140px);
+}
+#about p {
+  line-height: 1.65;
+  font-size: clamp(16px, 1.3vw, 22px);
+}
+footer {
+  padding: clamp(32px, 4vw, 72px) var(--edge) 26px;
+  gap: 28px;
+  font-size: 14px;
+}
+.footerLinks a,
+.backTop {
+  padding-block: 12px;
+}
+.backTop {
+  gap: 10px;
+}
+.colophon {
+  gap: 10px;
+  width: 100%;
+  justify-content: space-between;
+  padding-top: 23px;
+  border-top: 1px solid var(--line);
+}
+#closeTable,
+#closePrint,
+.tableFoot button {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 25px;
+}
+.tableFoot div {
+  gap: 8px;
+}
+#contactSheet button {
+  border-radius: 4px;
+}
+#contactSheet span {
+  border-radius: 3px;
+}
+#journalNote {
+  padding: 16px 20px;
+  border-radius: 6px;
+  background: #8881;
+}
+#viewer:not(.visiting) #stage .circle,
+#journalStage .circle {
+  background: #0c1219a6;
+}
+#viewer:not(.visiting) #stage .circle:hover,
+#journalStage .circle:hover {
+  background: #0c1219e6;
+}
+@media (max-width: 760px) {
+  #home header.returning .openTable {
+    padding: 0;
+  }
+  #about {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 38px;
+  }
+  #about > div {
+    grid-row: 1;
+  }
+  #about h2 {
+    font-size: clamp(58px, 15vw, 86px);
+  }
+  .aboutActions {
+    margin-top: 16px;
+    gap: 14px;
+    font-size: 14px;
+  }
+  #lens {
+    padding: 0 12px;
+  }
+  .dailyInfo {
+    padding: 14px 0 0;
+  }
+  footer .signature {
+    width: auto;
+  }
+  footer {
+    gap: 14px;
+  }
+  .footerLinks {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .colophon {
+    order: 4;
+  }
+  .colophon span {
+    font-size: 11px;
+  }
+  .backTop {
+    font-size: 13px;
+  }
+  .tableOrder {
+    font-size: 13px;
   }
 }

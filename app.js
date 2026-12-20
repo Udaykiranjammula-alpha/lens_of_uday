@@ -490,6 +490,7 @@ function display() {
   }
   $('#postcard').hidden = lens || museum
   viewer.classList.toggle('visiting', museum)
+  viewer.classList.toggle('optical', lens)
   $('#viewer .sound').hidden = !museum
   if (!museum) museumSound.stop()
   $('#room').hidden = !museum
@@ -967,8 +968,9 @@ async function start() {
   }
   $('#year').hidden = !photos.some((p) => p.captured)
   const daily = photos[Math.floor(Date.now() / 86400000) % photos.length]
-  $('#daily img').src = image(daily, 600)
-  $('#daily img').alt = daily.alt || daily.title
+  $('#dailyTitle').textContent = daily.title
+  $('#daily img').src = image(daily, 1440)
+  $('#daily img').alt = daily.alt === daily.title ? '' : daily.alt || ''
   $('#daily img').loading = 'lazy'
   $('#daily').onclick = () => open(daily)
   $('#lens').onclick = () => open(photos[0], 'lens')
@@ -1428,7 +1430,11 @@ function album(post) {
   const button = element('button', '', 'albumCover')
   button.setAttribute(
     'aria-label',
-    'Open ' + title + ', ' + items.length + ' photos',
+    'Open ' +
+      title +
+      ', ' +
+      items.length +
+      (items.length === 1 ? ' photo' : ' photos'),
   )
   const img = new Image()
   img.loading = 'lazy'
@@ -1451,7 +1457,7 @@ function album(post) {
   if (items.length > 1) {
     const previews = element('div', '', 'albumPreviews')
     for (let i = 1; i < Math.min(items.length, 5); i++) {
-      const preview = element('button', '')
+      const preview = element('button', pad(i + 1))
       const item = items[i]
       preview.setAttribute(
         'aria-label',
@@ -1461,8 +1467,11 @@ function album(post) {
       image.alt = ''
       image.loading = 'lazy'
       image.referrerPolicy = 'no-referrer'
+      image.onload = () => preview.classList.add('loaded')
       image.onerror = () => {
-        preview.textContent = pad(i + 1)
+        if (!item.url || image.src === item.url) return image.remove()
+        image.onerror = () => image.remove()
+        image.src = item.url
       }
       image.src = item.preview || item.small || item.url
       preview.append(image)
@@ -1617,7 +1626,8 @@ function initTable() {
     $('#byNumber').setAttribute('aria-pressed', !byColour)
     $('#byColour').setAttribute('aria-pressed', byColour)
     sheet.replaceChildren()
-    label.textContent = ordered.length + ' photographs'
+    label.textContent =
+      ordered.length + (ordered.length === 1 ? ' photograph' : ' photographs')
     for (const [index, p] of ordered.entries()) {
       const button = element('button', '')
       const thumb = new Image()

@@ -38,8 +38,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition9" />
-    <script type="module" src="app.js?v=edition9"></script>
+    <link rel="stylesheet" href="style.css?v=edition10" />
+    <script type="module" src="app.js?v=edition10"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -76,11 +76,25 @@
             ><span>Lens <em>of</em> Uday</span>
           </a>
           <nav id="links" aria-label="Main navigation">
-            <a href="#collections">Collections</a>
-            <button data-mode="museum">Museum</button>
-            <a href="#latest">Journal</a>
-            <a href="#archive">Archive</a>
-            <a href="#about">About</a>
+            <a href="#collections"
+              ><img
+                alt=""
+                loading="lazy"
+                src="images/6-600.webp"
+              />Collections</a
+            >
+            <button data-mode="museum">
+              <img alt="" loading="lazy" src="assets/exhibition.jpg" />Museum
+            </button>
+            <a href="#latest"
+              ><img alt="" loading="lazy" src="images/44-600.webp" />Journal</a
+            >
+            <a href="#archive"
+              ><img alt="" loading="lazy" src="images/4-600.webp" />Archive</a
+            >
+            <a href="#about"
+              ><img alt="" loading="lazy" src="images/16-600.webp" />About</a
+            >
           </nav>
           <button id="lighting" aria-label="Dark mode" aria-pressed="false">
             <svg
@@ -504,30 +518,52 @@
       </section>
       <section id="about" class="wrap">
         <button id="daily">
-          <img alt="" /><span class="label outbound"
-            >Photograph of the day</span
-          >
+          <img alt="" />
+          <span class="dailyInfo">
+            <span class="label">Photograph of the day</span>
+            <span id="dailyTitle" class="outbound"></span>
+          </span>
         </button>
         <div>
           <div class="label">Behind the lens</div>
           <h2>Udaykiran<br /><em>Jammula</em></h2>
           <p>
             Udaykiran Jammula photographs Gaddamunugu, India. A red train
-            crossing the fields, a familiar turn in the road, the shifting
-            outline of a hill under rain clouds. Together these photographs
-            record a village for generations to come.
+            crosses the fields. Rain clouds settle over a familiar bend in the
+            road. These photographs preserve the everyday life of the village
+            for future generations.
           </p>
-          <a class="outbound" href="https://www.instagram.com/lensofuday/"
-            >@lensofuday</a
-          >
-          <button id="lens">Explore the 3D lens</button>
+          <div class="aboutActions">
+            <a class="outbound" href="https://www.instagram.com/lensofuday/"
+              >@lensofuday</a
+            >
+            <button id="lens">Explore the 3D lens</button>
+          </div>
         </div>
       </section>
     </main>
     <footer>
-      <a href="#home" class="signature">Lens <em>of</em> Uday</a
-      ><span>© Udaykiran Jammula</span
-      ><a href="#home" class="outbound">Back to top</a>
+      <a href="#home" class="signature">Lens <em>of</em> Uday</a>
+      <div class="footerLinks">
+        <a href="#collections">Collections</a><a href="#latest">Journal</a
+        ><a href="#archive">Archive</a><a href="#saved">Saved</a>
+      </div>
+      <a href="#home" class="backTop"
+        >Back to top
+        <svg
+          width="16"
+          height="18"
+          viewBox="0 0 16 18"
+          stroke="currentColor"
+          stroke-width="1.5"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M8 17V1M1 8l7-7 7 7" /></svg
+      ></a>
+      <div class="colophon">
+        <span>© Udaykiran Jammula</span><span>Gaddamunugu, India</span>
+      </div>
     </footer>
     <dialog
       id="essay"
@@ -607,7 +643,7 @@
         <h2 id="tableTitle">Light <em>table</em></h2>
         <div class="tableOrder" role="group" aria-label="Arrange photographs">
           <button id="byColour" aria-pressed="true">Colour</button>
-          <button id="byNumber" aria-pressed="false">Frame number</button>
+          <button id="byNumber" aria-pressed="false">Photo number</button>
         </div>
         <button id="closeTable" aria-label="Close light table">×</button>
       </div>
