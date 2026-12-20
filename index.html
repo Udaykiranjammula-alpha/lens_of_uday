@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="night">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -11,7 +11,7 @@
     />
     <meta
       property="og:image"
-      content="https://udaykiranjammula-alpha.github.io/lens_of_uday/images/2-1440.webp"
+      content="https://udaykiranjammula-alpha.github.io/lens_of_uday/images/16-1440.webp"
     />
     <meta
       property="og:title"
@@ -27,7 +27,7 @@
       try {
         document.documentElement.classList.toggle(
           'night',
-          localStorage.getItem('lou:night') === 'true',
+          localStorage.getItem('lou:night') !== 'false',
         )
       } catch {}
     </script>
@@ -38,18 +38,17 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition11" />
-    <script type="module" src="app.js?v=edition11"></script>
+    <link rel="stylesheet" href="style.css?v=edition12" />
+    <script type="module" src="app.js?v=edition12"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
     <main>
       <section id="home">
-        <picture id="land"
-          ><source media="(orientation:portrait)" srcset="images/4-1440.webp" />
+        <picture id="land" style="--focus: 94%">
           <img
-            src="images/2-1440.webp"
-            alt="A bend beneath the clouds in Gaddamunugu"
+            src="images/16-1440.webp"
+            alt="Sunset above the hills of Gaddamunugu"
             fetchpriority="high"
           />
         </picture>
@@ -187,6 +186,42 @@
         <div class="intro">
           <div class="label byline">
             <svg
+              class="chapterMark"
+              width="118"
+              height="34"
+              viewBox="0 0 118 34"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.35"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path
+                data-scene="storm"
+                hidden
+                d="M1 24h43a7 7 0 010-14 9 9 0 0117-1 6 6 0 0110 3 6 6 0 010 12h46M51 19l-7 12m16-12-7 12m16-12-7 12"
+              />
+              <path
+                data-scene="green"
+                hidden
+                d="M1 27h116M58 27Q40 23 43 6q16 2 15 21ZM59 27Q55 5 78 2Q80 21 59 27ZM59 27l12-17M58 27 48 13"
+              />
+              <path
+                data-scene="crossing"
+                hidden
+                d="M1 24h116M28 24 50 5l19 19M60 15l10-8 20 17M49 31l10-7m10 7-7-7M39 14a7 7 0 11 11-9"
+              />
+              <path
+                data-scene="night"
+                hidden
+                d="M1 28h116M62 2a12 12 0 1011 17A13 13 0 0162 2ZM76 3v9m-4-4.5h8M39 12v6m-3-3h6"
+              />
+              <path
+                data-scene="gold"
+                d="M1 24H117M40 28h38M50 32h18M46 24a13 13 0 0126 0M59 1v6M48 4l3 5M40 12l5 3M70 4l-3 5M78 12l-5 3"
+              />
+            </svg>
+            <svg
               viewBox="0 0 24 24"
               width="17"
               height="17"
@@ -200,14 +235,13 @@
             </svg>
             Gaddamunugu, India
           </div>
-          <h1 id="chapterTitle" aria-live="polite">
-            Before <em>the Storm</em>
-          </h1>
+          <h1 id="chapterTitle" aria-live="polite">The Golden <em>Hour</em></h1>
           <p id="coverNote">
-            On the road into the village, the clouds gather first.
+            For a few minutes the hills turn to silhouettes and the sky catches
+            fire.
           </p>
           <div class="heroActions">
-            <a id="feature" href="#collection/storm"
+            <a id="feature" href="#collection/gold"
               >View collection
               <svg
                 width="21"
@@ -249,8 +283,8 @@
               aria-label="Previous landscape"
             ></button>
             <button class="circle next" aria-label="Next landscape"></button>
-            <span id="chapter">01</span><span class="track"></span
-            ><span>05</span>
+            <span id="chapter">04</span
+            ><span class="track" style="--progress: 80%"></span><span>05</span>
           </div>
           <div
             id="filmstrip"

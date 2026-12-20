@@ -81,7 +81,7 @@ const viewer = $('#viewer'),
 let photos = [],
   list = [],
   saved = new Set(),
-  chapter = 0,
+  chapter = 3,
   current,
   origin,
   timer,
@@ -188,6 +188,8 @@ function cover(n) {
   chapter = (n + chapters.length) % chapters.length
   if (!photos.length) return
   const [slug, title] = chapters[chapter]
+  for (const mark of document.querySelectorAll('.chapterMark path'))
+    mark.toggleAttribute('hidden', mark.dataset.scene !== slug)
   const p = byId(reel[chapter].wide)
   transitionPhoto($('#land'), p)
   updateCompanion()
@@ -1085,7 +1087,7 @@ async function start() {
     if (photos.some((p) => p.collection === slug))
       $('#wing').add(new Option(title, slug))
     const frame = element('button', '')
-    frame.setAttribute('aria-pressed', index === 0)
+    frame.setAttribute('aria-pressed', index === chapter)
     const thumb = new Image()
     thumb.alt = ''
     thumb.src = image(byId(reel[index].wide), 600)
@@ -1097,6 +1099,7 @@ async function start() {
     const count = photos.filter((photo) => photo.collection === slug).length
     const quantity = pad(count) + (count === 1 ? ' photograph' : ' photographs')
     frame.setAttribute('aria-label', title + ', ' + quantity)
+    frame.title = title
     const label = element('span', title, 'frameName')
     label.append(element('small', quantity))
     frame.append(thumbnail, label)
