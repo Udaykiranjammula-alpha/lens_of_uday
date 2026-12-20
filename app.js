@@ -704,3 +704,130 @@ function initEssay() {
     screen.replaceChildren()
   }
 }
+
+// Instagram posts remain separate from the permanent, numbered archive.
+function album(post) {
+  if (
+    post.visibility === 'hidden' ||
+    !/^https:\/\/www\.instagram\.com\/(p|reel)\//.test(post.permalink)
+  )
+    return
+  const items = post.children?.length ? post.children : [post]
+  const urls = items
+    .filter((item) => item.mediaType === 'IMAGE')
+    .map((item) => item.sizes?.medium?.mediaUrl || item.mediaUrl)
+    .filter((url) => /^https:\/\//.test(url))
+  if (!urls.length) return
+  const figure = element('figure', '')
+  const photo = new Image()
+  photo.loading = 'lazy'
+  photo.referrerPolicy = 'no-referrer'
+  const link = element('a', '')
+  const caption = element('figcaption', '')
+  const date = new Date(post.timestamp)
+  const source = element(
+    'a',
+    Number.isNaN(date.getTime())
+      ? 'Instagram'
+      : date.toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+    'outbound',
+  )
+  source.href = link.href = post.permalink
+  source.setAttribute(
+    'aria-label',
+    'Open Instagram post · ' + source.textContent,
+  )
+  link.append(photo)
+  caption.append(source)
+  const count = element('output', '')
+  let index = 0
+  function move(delta) {
+    index = (index + delta + urls.length) % urls.length
+    photo.alt =
+      '@lensofuday · ' +
+      source.textContent +
+      ' · Photo ' +
+      (index + 1) +
+      ' of ' +
+      urls.length
+    photo.src = urls[index]
+    count.textContent = index + 1 + ' / ' + urls.length
+  }
+  if (urls.length > 1) {
+    caption.append(count)
+    for (const dir of [-1, 1]) {
+      const button = element(
+        'button',
+        '',
+        'circle ' + (dir < 0 ? 'prev' : 'next'),
+      )
+      button.setAttribute(
+        'aria-label',
+        (dir < 0 ? 'Previous' : 'Next') + ' Instagram photo',
+      )
+      button.onclick = () => move(dir)
+      caption.append(button)
+    }
+    swipe(photo, move)
+  }
+  move(0)
+  figure.append(link, caption)
+  return figure
+}
+
+const refreshInterval = 5 * 60 * 1000
+let lastCheck = 0,
+  pendingFeed = false,
+  feedVersion = ''
+async function refreshInstagram() {
+  if (
+    document.hidden ||
+    pendingFeed ||
+    Date.now() - lastCheck < refreshInterval
+  )
+    return
+  pendingFeed = true
+  lastCheck = Date.now()
+  const notice = $('#feedNotice')
+  try {
+    const response = await fetch(
+      'https://feeds.behold.so/T76f21mAAeVJhrmPfFWS',
+      {
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: AbortSignal.timeout(15000),
+      },
+    )
+    if (!response.ok) throw Error('Feed unavailable')
+    const data = await response.json()
+    if (data.username !== 'lensofuday' || !Array.isArray(data.posts))
+      throw Error('Unexpected feed')
+    const version = JSON.stringify(
+      data.posts.map((p) => [p.id, p.visibility, p.children?.map((c) => c.id)]),
+    )
+    if (version !== feedVersion) {
+      const albums = data.posts.map(album).filter(Boolean)
+      $('#albums').replaceChildren(...albums)
+      feedVersion = version
+    }
+    notice.hidden = !!$('#albums').childElementCount
+    notice.textContent = 'No recent photographs available.'
+  } catch {
+    notice.hidden = false
+    notice.textContent =
+      'Could not refresh photos. Visit @lensofuday on Instagram for the latest posts.'
+  } finally {
+    pendingFeed = false
+  }
+}
+refreshInstagram()
+setInterval(refreshInstagram, refreshInterval)
+document.addEventListener('visibilitychange', refreshInstagram)
+window.addEventListener('online', () => {
+  lastCheck = 0
+  refreshInstagram()
+})

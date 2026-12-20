@@ -1,7 +1,7 @@
 # Lens of Uday
 
 A photographic archive of Gaddamunugu, India, by Udaykiran Jammula.
-The static exhibition runs from the repository root on GitHub Pages. Local fonts, imagery and Three.js require no CDN. Instagram opens separately.
+The static exhibition runs from the repository root on GitHub Pages. Local fonts, imagery and Three.js require no CDN. The Latest section reads the public @lensofuday Behold feed at page load and every five minutes while visible. New Instagram images and albums appear after Behold refreshes, without a GitHub commit. Instagram photos are separate from the offline archive. Opening a post takes you to Instagram.
 
 ## Run and verify
 
