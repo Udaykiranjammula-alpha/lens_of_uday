@@ -1713,7 +1713,7 @@ journal.onkeydown = (e) => {
 swipe($('#journalStage'), (d) => {
   if (!zoomed) showFrame(frameIndex + d)
 })
-function album(post) {
+function albumData(post) {
   if (
     post.visibility === 'hidden' ||
     !/^https:\/\/www\.instagram\.com\/(p|reel)\//.test(post.permalink)
@@ -1739,7 +1739,7 @@ function album(post) {
     journalTitles.get(String(post.id)) ||
     (firstLine.length > 45 ? firstLine.slice(0, 42) + '…' : firstLine) ||
     'Field notes'
-  const data = {
+  return {
     items,
     title,
     caption,
@@ -1752,7 +1752,12 @@ function album(post) {
           year: 'numeric',
         }),
   }
+}
+
+function album(data, index) {
+  const { items, title } = data
   const figure = element('figure', '')
+  figure.dataset.number = index + 1
   const button = element('button', '', 'albumCover')
   button.setAttribute(
     'aria-label',
@@ -1767,23 +1772,32 @@ function album(post) {
   img.alt = ''
   img.referrerPolicy = 'no-referrer'
   img.onerror = () => {
+    if (items[0].small && img.src !== items[0].small) {
+      img.src = items[0].small
+      return
+    }
     img.hidden = true
     button.classList.add('missing')
   }
   img.src = photoSource(items[0])
-  button.append(img, element('span', pad(items.length), 'stack'))
+  button.append(img)
+  if (!data.saved) button.append(element('span', pad(items.length), 'stack'))
   const info = element('figcaption', '')
   const source = element('a', data.date, 'outbound')
   source.href = data.permalink
   source.setAttribute('aria-label', 'Open Instagram post · ' + data.date)
   const heading = element('button', title, 'albumTitle')
   button.onclick = heading.onclick = () => openAlbum(data)
-  info.append(heading, source)
+  info.append(source, heading)
+  const expand = $('#expandCover svg').cloneNode(true)
+  expand.classList.add('openAlbum')
+  button.append(expand)
   figure.append(button)
   if (items.length > 1) {
     const previews = element('div', '', 'albumPreviews')
     for (let i = 1; i < Math.min(items.length, 5); i++) {
-      const preview = element('button', pad(i + 1))
+      const preview = element('button', '')
+      preview.disabled = true
       const item = items[i]
       preview.setAttribute(
         'aria-label',
@@ -1793,10 +1807,12 @@ function album(post) {
       image.alt = ''
       image.loading = 'lazy'
       image.referrerPolicy = 'no-referrer'
-      image.onload = () => preview.classList.add('loaded')
+      image.onload = () => {
+        preview.disabled = false
+      }
       image.onerror = () => {
-        if (!item.url || image.src === item.url) return image.remove()
-        image.onerror = () => image.remove()
+        if (!item.url || image.src === item.url) return preview.remove()
+        image.onerror = () => preview.remove()
         image.src = item.url
       }
       image.src = item.preview || item.small || item.url
@@ -1813,36 +1829,74 @@ function album(post) {
 }
 
 const albumsEl = $('#albums')
-function updateAlbumRail() {
-  const max = albumsEl.scrollWidth - albumsEl.clientWidth
-  const position = albumsEl.scrollLeft
-  $('.albumNav .prev').disabled = position <= 1
-  $('.albumNav .next').disabled = position >= max - 1
-  $('#latest').classList.toggle('fits', max <= 1)
-  const track = $('.albumTrack')
-  track.style.setProperty(
-    '--width',
-    (albumsEl.clientWidth / albumsEl.scrollWidth) * 100 + '%',
+// Local covers are usable immediately, even when the remote feed times out.
+const savedAlbums = [...albumsEl.querySelectorAll('figure')].map((figure) => {
+  const img = figure.querySelector('img')
+  return {
+    saved: true,
+    title: journalTitles.get(img.dataset.post) || 'Field notes',
+    date: figure.querySelector('figcaption a').textContent.trim(),
+    permalink: figure.querySelector('a').href,
+    caption: '',
+    items: [{ preview: img.src }],
+  }
+})
+function featureAlbum(direction) {
+  if (!albumsEl.firstElementChild) return
+  if (direction > 0) albumsEl.append(albumsEl.firstElementChild)
+  if (direction < 0) albumsEl.prepend(albumsEl.lastElementChild)
+  const first = albumsEl.firstElementChild
+  const index = $('#albumIndex')
+  index.textContent =
+    pad(first.dataset.number) + ' / ' + pad(albumsEl.childElementCount)
+  index.setAttribute(
+    'aria-label',
+    first.querySelector('.albumTitle').textContent + ', ' + index.textContent,
   )
-  track.style.setProperty(
-    '--start',
-    (position / albumsEl.scrollWidth) * 100 + '%',
+  if (direction && !reduced.matches)
+    first.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+      duration: 360,
+      easing: 'ease-out',
+    })
+}
+function renderAlbums(data) {
+  const focused = albumsEl.contains(document.activeElement)
+  const previous = albumsEl.querySelector('figcaption a')?.href
+  const figures = data.map(album)
+  const selected = data.findIndex((item) => item.permalink === previous)
+  if (selected > 0 && albumsEl.firstElementChild?.dataset.number > 1)
+    figures.push(...figures.splice(0, selected))
+  albumsEl.replaceChildren(...figures)
+  $('.albumNav').hidden = figures.length < 2
+  albumsEl.style.setProperty('--rows', Math.max(1, figures.length - 1))
+  $('#albumTotal').hidden = !data.length
+  const count = data.reduce((n, entry) => n + entry.items.length, 0)
+  $('#albumTotal').textContent = data[0]?.saved
+    ? count + ' saved previews'
+    : data.length +
+      (data.length === 1 ? ' album' : ' albums') +
+      '  ·  ' +
+      count +
+      (count === 1 ? ' photograph' : ' photographs')
+  featureAlbum(0)
+  if (focused)
+    albumsEl.querySelector('.albumCover')?.focus({ preventScroll: true })
+}
+$('.albumNav .prev').onclick = () => featureAlbum(-1)
+$('.albumNav .next').onclick = () => featureAlbum(1)
+swipe(albumsEl, (direction) => featureAlbum(direction))
+$('#latest').addEventListener('keydown', (event) => {
+  if (
+    !['ArrowLeft', 'ArrowRight'].includes(event.key) ||
+    albumsEl.childElementCount < 2
   )
-}
-function moveAlbums(direction) {
-  const [a, b] = albumsEl.children
-  if (!b) return
-  const stride = b.offsetLeft - a.offsetLeft
-  const count = Math.max(1, Math.round(albumsEl.clientWidth / stride))
-  albumsEl.scrollBy({
-    left: direction * stride * count,
-    behavior: reduced.matches ? 'instant' : 'smooth',
-  })
-}
-$('.albumNav .prev').onclick = () => moveAlbums(-1)
-$('.albumNav .next').onclick = () => moveAlbums(1)
-albumsEl.addEventListener('scroll', updateAlbumRail, { passive: true })
-new ResizeObserver(updateAlbumRail).observe(albumsEl)
+    return
+  event.preventDefault()
+  featureAlbum(event.key === 'ArrowRight' ? 1 : -1)
+  if (albumsEl.contains(event.target))
+    albumsEl.querySelector('.albumCover').focus()
+})
+renderAlbums(savedAlbums)
 const refreshInterval = 5 * 60 * 1000
 let lastCheck = 0,
   pendingFeed = false,
@@ -1883,17 +1937,17 @@ async function refreshInstagram() {
       ]),
     )
     if (version !== feedVersion) {
-      const albums = data.posts.map(album).filter(Boolean)
-      albumsEl.replaceChildren(...albums)
-      albumsEl.scrollLeft = 0
-      updateAlbumRail()
+      const albums = data.posts.map(albumData).filter(Boolean)
+      renderAlbums(albums)
       feedVersion = version
     }
-    notice.hidden = !!$('#albums').childElementCount
+    notice.hidden = albumsEl.childElementCount > 0
     notice.textContent = 'No recent photographs available.'
   } catch {
     notice.hidden = false
-    notice.textContent = 'Instagram could not refresh. Showing saved previews.'
+    notice.textContent = feedVersion
+      ? 'Last available update'
+      : 'Saved Instagram previews'
     retry.hidden = false
   } finally {
     clearTimeout(timeout)

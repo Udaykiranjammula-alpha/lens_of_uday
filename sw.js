@@ -2,9 +2,16 @@ const cacheName = 'lens-of-uday-v1'
 const shell = [
   './',
   'index.html',
-  'style.css?v=edition14',
-  'app.js?v=edition14',
+  'style.css?v=edition15',
+  'app.js?v=edition15',
   'photos.json',
+  'images/instagram/18579547540076814.webp',
+  'images/instagram/18011954840978775.webp',
+  'images/instagram/18124592213491847.webp',
+  'images/instagram/17866027698659416.webp',
+  'images/instagram/18002164713005479.webp',
+  'images/instagram/18002529047791679.webp',
+
   'postcard.js?v=vol2',
   'images/32-1440.webp',
   'images/4-600.webp',

@@ -38,8 +38,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition14" />
-    <script type="module" src="app.js?v=edition14"></script>
+    <link rel="stylesheet" href="style.css?v=edition15" />
+    <script type="module" src="app.js?v=edition15"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -386,25 +386,29 @@
             >@lensofuday</a
           >
           <div class="albumNav">
+            <span id="albumIndex" aria-live="polite"></span>
             <button
               class="circle prev"
-              aria-label="Previous albums"
+              aria-label="Previous featured album"
               aria-controls="albums"
             ></button>
             <button
               class="circle next"
-              aria-label="Next albums"
+              aria-label="Next featured album"
               aria-controls="albums"
             ></button>
           </div>
         </div>
-        <p id="feedNotice" role="status" hidden></p>
-        <button id="retryFeed" hidden>Retry Instagram</button>
+        <div class="feedMessage">
+          <span id="feedNotice" role="status" hidden></span>
+          <button id="retryFeed" hidden>Retry</button>
+        </div>
         <div id="albums" role="group" aria-label="Instagram albums">
           <figure>
             <a href="https://www.instagram.com/p/DgooB09GrID/"
               ><img
                 data-photo="18579547540076814"
+                data-post="17884322610553189"
                 loading="lazy"
                 src="images/instagram/18579547540076814.webp"
                 alt="@lensofuday · 07 Dec 2026"
@@ -421,6 +425,7 @@
             <a href="https://www.instagram.com/p/DepeyA6kxg3/"
               ><img
                 data-photo="18011954840978775"
+                data-post="18058389161643893"
                 loading="lazy"
                 src="images/instagram/18011954840978775.webp"
                 alt="@lensofuday · 18 Oct 2026"
@@ -437,6 +442,7 @@
             <a href="https://www.instagram.com/p/Ddg730fmjT6/"
               ><img
                 data-photo="18124592213491847"
+                data-post="18106165859591900"
                 loading="lazy"
                 src="images/instagram/18124592213491847.webp"
                 alt="@lensofuday · 20 Sep 2026"
@@ -453,6 +459,7 @@
             <a href="https://www.instagram.com/p/DdO_IrImsfU/"
               ><img
                 data-photo="17866027698659416"
+                data-post="17904809001478220"
                 loading="lazy"
                 src="images/instagram/17866027698659416.webp"
                 alt="@lensofuday · 13 Sep 2026"
@@ -469,6 +476,7 @@
             <a href="https://www.instagram.com/p/Dc8fZmTGpYO/"
               ><img
                 data-photo="18002164713005479"
+                data-post="18113822780073928"
                 loading="lazy"
                 src="images/instagram/18002164713005479.webp"
                 alt="@lensofuday · 06 Sep 2026"
@@ -485,6 +493,7 @@
             <a href="https://www.instagram.com/p/Dc5zsAxGnoU/"
               ><img
                 data-photo="18002529047791679"
+                data-post="17918060382440597"
                 loading="lazy"
                 src="images/instagram/18002529047791679.webp"
                 alt="@lensofuday · 05 Sep 2026"
@@ -499,7 +508,7 @@
           </figure>
         </div>
         <div class="albumFoot">
-          <div class="albumTrack"></div>
+          <span id="albumTotal"></span>
           <a class="feedCredit" href="https://behold.so/">Powered by Behold</a>
         </div>
       </section>
