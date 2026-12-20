@@ -148,6 +148,7 @@ function filters() {
 function route() {
   if ($('#essay').open) $('#essay').close()
   if (viewer.open) viewer.close()
+  if (journal.open) journal.close()
   const hash = location.hash
   $('#year').value = $('#season').value = ''
   filters()
@@ -713,89 +714,211 @@ const previews = new Map(
     img.src,
   ]),
 )
+// Titles for the original six sets stay attached to their Instagram post IDs.
+const journalTitles = new Map([
+  ['17884322610553189', 'Annavaram'],
+  ['18058389161643893', 'Chasing quiet skies'],
+  ['18106165859591900', 'Seven days, one moon'],
+  ['17904809001478220', 'The first light'],
+  ['18113822780073928', 'After sunset'],
+  ['17918060382440597', 'Where the hills meet the sky'],
+])
+const journal = $('#journal')
+const frames = $('#frames')
+const journalImage = $('#journalImage')
+let activeAlbum, frameIndex
+
+function photoSource(item) {
+  return item.preview || item.url
+}
+let zoomed = false
+let dragStart
+let offsetX = 0,
+  offsetY = 0
+function journalPan() {
+  if (!journalImage.naturalWidth) return
+  const {
+    clientWidth: w,
+    clientHeight: h,
+    naturalWidth: iw,
+    naturalHeight: ih,
+  } = journalImage
+  const fit = Math.min(w / iw, h / ih) * 2.5
+  const clamp = (value, size) =>
+    Math.sign(value) * Math.min(Math.abs(value), Math.max(0, size / 2))
+  offsetX = clamp(offsetX, iw * fit - w)
+  offsetY = clamp(offsetY, ih * fit - h)
+  journalImage.style.transform =
+    'translate(' + offsetX + 'px,' + offsetY + 'px) scale(2.5)'
+}
+function journalZoom(on) {
+  zoomed = on
+  offsetX = offsetY = 0
+  dragStart = null
+  $('#journalZoom').textContent = on ? 'Fit' : 'Zoom'
+  $('#journalZoom').setAttribute('aria-pressed', on)
+  journalImage.classList.toggle('magnified', on)
+  if (on) journalPan()
+  else journalImage.style.transform = ''
+}
+$('#journalZoom').onclick = journalImage.ondblclick = () => journalZoom(!zoomed)
+journalImage.onpointerdown = (e) => {
+  if (!zoomed || !e.isPrimary) return
+  dragStart = [e.clientX - offsetX, e.clientY - offsetY]
+  journalImage.setPointerCapture(e.pointerId)
+}
+journalImage.onpointermove = (e) => {
+  if (!dragStart || !e.isPrimary) return
+  offsetX = e.clientX - dragStart[0]
+  offsetY = e.clientY - dragStart[1]
+  journalPan()
+}
+journalImage.onlostpointercapture = () => (dragStart = null)
+new ResizeObserver(() => {
+  if (zoomed) journalPan()
+}).observe(journalImage)
+function showFrame(n) {
+  journalZoom(false)
+  $('#journalZoom').disabled = true
+  journalImage.onload = () => {
+    $('#journalZoom').disabled = false
+  }
+  const { items, title } = activeAlbum
+  frameIndex = (n + items.length) % items.length
+  const item = items[frameIndex]
+  const thumb = frames.children[frameIndex]
+  for (const button of frames.children)
+    button.setAttribute('aria-pressed', String(button === thumb))
+  frames.scrollLeft =
+    thumb.offsetLeft - (frames.clientWidth - thumb.clientWidth) / 2
+  $('#journalPosition').textContent =
+    pad(frameIndex + 1) + ' / ' + pad(items.length)
+  $('#journalError').hidden = true
+  journalImage.hidden = false
+  journalImage.alt = title + ' · photograph ' + (frameIndex + 1)
+  const fallback = photoSource(item)
+  journalImage.onerror = () => {
+    if (journalImage.src !== fallback) {
+      journalImage.src = fallback
+      return
+    }
+    journalImage.hidden = true
+    $('#journalError').hidden = false
+  }
+  journalImage.src = item.large || fallback
+  if (!reduced.matches)
+    journalImage.animate([{ opacity: 0.45 }, { opacity: 1 }], 300)
+}
+function toggleNote(show) {
+  $('#readNote').setAttribute('aria-expanded', String(show))
+  $('#journalNote').hidden = !show
+}
+function openAlbum(data) {
+  activeAlbum = data
+  $('#journalTitle').textContent = data.title
+  $('#journalDate').textContent = data.date
+  $('#journalSource').href = $('#journalError').href = data.permalink
+  $('#journalNote').textContent = data.caption
+  $('#readNote').hidden = !data.caption
+  toggleNote(false)
+  frames.replaceChildren()
+  for (const [i, item] of data.items.entries()) {
+    const button = element('button', '')
+    button.setAttribute('aria-label', 'Photograph ' + (i + 1))
+    const img = new Image()
+    img.alt = ''
+    img.referrerPolicy = 'no-referrer'
+    img.onerror = () => {
+      button.textContent = pad(i + 1)
+    }
+    img.src = item.preview || item.small || item.url
+    button.append(img)
+    button.onclick = () => showFrame(i)
+    frames.append(button)
+  }
+  for (const el of journal.querySelectorAll('.circle,#frames'))
+    el.hidden = data.items.length < 2
+  journal.showModal()
+  showFrame(0)
+}
+$('#readNote').onclick = () => toggleNote($('#journalNote').hidden)
+$('#journalClose').onclick = () => journal.close()
+$('#journal .next').onclick = () => showFrame(frameIndex + 1)
+$('#journal .prev').onclick = () => showFrame(frameIndex - 1)
+journal.onkeydown = (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    showFrame(frameIndex + (e.key === 'ArrowLeft' ? -1 : 1))
+    if (frames.contains(document.activeElement))
+      frames.children[frameIndex].focus({ preventScroll: true })
+  }
+}
+swipe($('#journalStage'), (d) => {
+  if (!zoomed) showFrame(frameIndex + d)
+})
 function album(post) {
   if (
     post.visibility === 'hidden' ||
     !/^https:\/\/www\.instagram\.com\/(p|reel)\//.test(post.permalink)
   )
     return
-  const items = post.children?.length ? post.children : [post]
-  const urls = items
+  const items = (post.children?.length ? post.children : [post])
     .filter((item) => item.mediaType === 'IMAGE')
     .map((item) => ({
       url: item.sizes?.medium?.mediaUrl || item.mediaUrl,
+      large: item.sizes?.large?.mediaUrl,
+      small: item.sizes?.small?.mediaUrl,
       preview: previews.get(String(item.id)),
     }))
     .filter((item) => item.preview || /^https:\/\//.test(item.url))
-  if (!urls.length) return
-  const figure = element('figure', '')
-  const photo = new Image()
-  photo.loading = 'lazy'
-  photo.referrerPolicy = 'no-referrer'
-  const link = element('a', '')
-  const caption = element('figcaption', '')
+  if (!items.length) return
   const date = new Date(post.timestamp)
-  const source = element(
-    'a',
-    Number.isNaN(date.getTime())
+  const caption = String(post.caption || '').trim()
+  const firstLine = caption
+    .split(/[\n.!?]/)[0]
+    .replace(/^#+/, '')
+    .trim()
+  const title =
+    journalTitles.get(String(post.id)) ||
+    (firstLine.length > 45 ? firstLine.slice(0, 42) + '…' : firstLine) ||
+    'Field notes'
+  const data = {
+    items,
+    title,
+    caption,
+    permalink: post.permalink,
+    date: Number.isNaN(date.getTime())
       ? 'Instagram'
       : date.toLocaleDateString('en-GB', {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
         }),
-    'outbound',
-  )
-  source.href = link.href = post.permalink
-  source.setAttribute(
+  }
+  const figure = element('figure', '')
+  const button = element('button', '', 'albumCover')
+  button.setAttribute(
     'aria-label',
-    'Open Instagram post · ' + source.textContent,
+    'Open ' + title + ', ' + items.length + ' photos',
   )
-  link.append(photo)
-  caption.append(source)
-  const count = element('output', '')
-  let index = 0
-  function move(delta) {
-    index = (index + delta + urls.length) % urls.length
-    photo.alt =
-      '@lensofuday · ' +
-      source.textContent +
-      ' · Photo ' +
-      (index + 1) +
-      ' of ' +
-      urls.length
-    photo.hidden = false
-    photo.src = urls[index].preview || urls[index].url
-    count.textContent = index + 1 + ' / ' + urls.length
+  const img = new Image()
+  img.loading = 'lazy'
+  img.alt = ''
+  img.referrerPolicy = 'no-referrer'
+  img.onerror = () => {
+    img.hidden = true
+    button.classList.add('missing')
   }
-  photo.onerror = () => {
-    const preview = urls[0].preview
-    if (preview && photo.src !== preview) {
-      move(-index)
-    } else {
-      photo.hidden = true
-    }
-    source.textContent = 'Open album on Instagram'
-  }
-  if (urls.length > 1) {
-    caption.append(count)
-    for (const dir of [-1, 1]) {
-      const button = element(
-        'button',
-        '',
-        'circle ' + (dir < 0 ? 'prev' : 'next'),
-      )
-      button.setAttribute(
-        'aria-label',
-        (dir < 0 ? 'Previous' : 'Next') + ' Instagram photo',
-      )
-      button.onclick = () => move(dir)
-      caption.append(button)
-    }
-    swipe(photo, move)
-  }
-  move(0)
-  figure.append(link, caption)
+  img.src = photoSource(items[0])
+  button.append(img, element('span', pad(items.length), 'stack'))
+  const info = element('figcaption', '')
+  const source = element('a', data.date, 'outbound')
+  source.href = data.permalink
+  source.setAttribute('aria-label', 'Open Instagram post · ' + data.date)
+  const heading = element('button', title, 'albumTitle')
+  button.onclick = heading.onclick = () => openAlbum(data)
+  info.append(heading, source)
+  figure.append(button, info)
   return figure
 }
 
@@ -831,7 +954,12 @@ async function refreshInstagram() {
     if (data.username !== 'lensofuday' || !Array.isArray(data.posts))
       throw Error('Unexpected feed')
     const version = JSON.stringify(
-      data.posts.map((p) => [p.id, p.visibility, p.children?.map((c) => c.id)]),
+      data.posts.map((p) => [
+        p.id,
+        p.visibility,
+        p.caption,
+        p.children?.map((c) => c.id),
+      ]),
     )
     if (version !== feedVersion) {
       const albums = data.posts.map(album).filter(Boolean)

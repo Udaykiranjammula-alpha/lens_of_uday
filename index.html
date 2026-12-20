@@ -21,8 +21,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=ig2" />
-    <script type="module" src="app.js?v=ig2"></script>
+    <link rel="stylesheet" href="style.css?v=ig3" />
+    <script type="module" src="app.js?v=ig3"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -127,10 +127,27 @@
         </div>
       </section>
       <section id="latest" class="wrap" aria-labelledby="latestHeading">
-        <a href="https://www.instagram.com/lensofuday/" class="label outbound"
-          >@lensofuday</a
-        >
-        <h2 id="latestHeading">Latest from Instagram</h2>
+        <div class="journalHead">
+          <div>
+            <div class="label">The Instagram journal</div>
+            <h2 id="latestHeading">From the <em>field</em></h2>
+          </div>
+          <a href="https://www.instagram.com/lensofuday/" class="outbound">
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="20" height="20" rx="6" />
+              <circle cx="12" cy="12" r="4.5" />
+              <circle cx="18" cy="6" r=".6" /></svg
+            >@lensofuday</a
+          >
+        </div>
         <p id="feedNotice" role="status" hidden></p>
         <button id="retryFeed" hidden>Retry Instagram</button>
         <div id="albums">
@@ -308,6 +325,38 @@
           ><button class="circle next" aria-label="Next scene"></button>
         </div>
       </div>
+    </dialog>
+    <dialog id="journal" aria-labelledby="journalTitle">
+      <div class="journalBar">
+        <div>
+          <div id="journalDate" class="label"></div>
+          <h3 id="journalTitle"></h3>
+        </div>
+        <button id="journalClose" aria-label="Close album">×</button>
+      </div>
+      <div id="journalStage">
+        <img
+          id="journalImage"
+          alt=""
+          draggable="false"
+          referrerpolicy="no-referrer"
+        />
+        <a id="journalError" class="outbound" hidden
+          >View this photo on Instagram</a
+        >
+        <button class="circle prev" aria-label="Previous photo"></button>
+        <button class="circle next" aria-label="Next photo"></button>
+      </div>
+      <div id="frames" aria-label="Album thumbnails" role="group"></div>
+      <div class="journalBar">
+        <output id="journalPosition"></output>
+        <button id="journalZoom" aria-pressed="false">Zoom</button>
+        <button id="readNote" aria-expanded="false" aria-controls="journalNote">
+          Caption
+        </button>
+        <a id="journalSource" class="outbound">Instagram</a>
+      </div>
+      <p id="journalNote" hidden></p>
     </dialog>
     <dialog id="viewer" aria-label="Photograph viewer">
       <div class="bar">
