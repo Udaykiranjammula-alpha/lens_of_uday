@@ -105,6 +105,7 @@ const glyphs = {
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   zoom: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5M7 10.5h7m-3.5-3.5v7',
+  expand: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
   fit: 'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
   share: 'M12 15V3M7 8l5-5 5 5M6 11H4v10h16V11h-2',
   print: 'M2 5h20v14H2zm1 12 6-6 4 4 3-3 5 5M15 9h1',
@@ -577,10 +578,72 @@ function pan() {
     'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')'
   control('#zoom', zoom === 1 ? 'zoom' : 'fit', zoom === 1 ? 'Zoom' : 'Fit')
 }
+// Keep the same thumbnail nodes while stepping so scrolling and focus survive.
+const printStrip = $('#printStrip')
+let stripList
+function centerPrint() {
+  const active = printStrip.querySelector('[aria-current=true]')
+  if (!active || !printStrip.clientWidth) return
+  printStrip.scrollLeft =
+    active.offsetLeft + active.offsetWidth / 2 - printStrip.clientWidth / 2
+}
+new ResizeObserver(centerPrint).observe(printStrip)
+function renderPrints() {
+  if (stripList !== list) {
+    stripList = list
+    printStrip.replaceChildren()
+    for (const [index, photo] of list.entries()) {
+      const button = element('button', '')
+      const img = new Image()
+      img.alt = photo.title
+      img.loading = 'lazy'
+      img.src = image(photo, 600)
+      button.append(img)
+      button.title = photo.title
+      button.onclick = () => {
+        pause()
+        if (photo === current) $('#zoom').click()
+        else step(index - list.indexOf(current))
+      }
+      printStrip.append(button)
+    }
+  }
+  const selected = list.indexOf(current)
+  for (const [i, button] of [...printStrip.children].entries()) {
+    button.tabIndex = i === selected ? 0 : -1
+    button.setAttribute('aria-current', String(i === selected))
+    if (i === selected)
+      button.setAttribute('aria-label', 'Zoom in · ' + current.title)
+    else button.removeAttribute('aria-label')
+  }
+  if (printStrip.contains(document.activeElement))
+    printStrip.children[selected].focus({ preventScroll: true })
+  requestAnimationFrame(centerPrint)
+}
+function photoOnly(active) {
+  viewer.classList.toggle('photoOnly', active)
+  const button = $('#focusPrint')
+  button.setAttribute('aria-pressed', String(active))
+  const label = active ? 'Show controls' : 'View photo only'
+  button.setAttribute('aria-label', label)
+  button.title = label + ' (F)'
+  control('#focusPrint', active ? 'fit' : 'expand', label)
+}
+$('#focusPrint').onclick = () => {
+  photoOnly(!viewer.classList.contains('photoOnly'))
+  $('#focusPrint').focus({ preventScroll: true })
+}
+full.onclick = () => {
+  if (viewer.classList.contains('photoOnly')) photoOnly(false)
+}
 function renderStrip() {
   const strip = $(museum ? '#roomStrip' : '#printStrip')
   $(museum ? '#printStrip' : '#roomStrip').hidden = true
   strip.hidden = lens || list.length < 2
+  if (!museum) {
+    if (!strip.hidden) renderPrints()
+    return
+  }
   const restoreFocus = strip.contains(document.activeElement)
   strip.replaceChildren()
   if (strip.hidden) return
@@ -594,14 +657,12 @@ function renderStrip() {
     img.alt = p.title
     img.src = image(p, 600)
     button.setAttribute('aria-current', String(!offset))
-    if (!offset)
-      button.setAttribute('aria-label', museum ? 'View photograph' : 'Zoom in')
+    if (!offset) button.setAttribute('aria-label', 'View photograph')
     button.append(img)
     button.onclick = () => {
       pause()
       if (offset) step(offset)
-      else if (museum) $('#mode').click()
-      else $('#zoom').click()
+      else $('#mode').click()
     }
     strip.append(button)
   }
@@ -624,14 +685,21 @@ function display() {
   $('#caption strong').textContent = lens ? 'Living Lens' : p.title
   $('#meta').textContent = lens
     ? 'Move across the lens to rotate it'
-    : [
-        p.location,
-        p.captured || chapters.find((c) => c[0] === p.collection)?.[1],
-        p.exif,
-        p.story,
-      ]
-        .filter(Boolean)
-        .join(' · ')
+    : [p.location, p.captured, p.exif, p.story].filter(Boolean).join(' · ')
+  const chapterInfo = chapters.find((c) => c[0] === p.collection)
+  $('#printChapter').textContent = chapterInfo?.[1] || 'Lens of Uday'
+  $('#printStory').textContent = chapterInfo?.[3] || ''
+  if (chapterInfo) {
+    const icon = $('.byline .chapterMark').cloneNode(false)
+    icon.removeAttribute('class')
+    const path = $(
+      '.chapterMark [data-scene="' + p.collection + '"]',
+    ).cloneNode()
+    path.removeAttribute('hidden')
+    icon.append(path)
+    $('#printChapter').prepend(icon)
+  }
+  viewer.classList.toggle('singlePrint', list.length === 1)
   saveLabel(p)
   const earlier =
     p.viewpoint &&
@@ -734,6 +802,7 @@ function open(p, mode = 'photo', direct = false) {
   current = p
   museum = mode === 'museum'
   lens = mode === 'lens'
+  photoOnly(false)
   viewer.showModal()
   $('#close').focus()
   display()
@@ -768,6 +837,7 @@ function close() {
 }
 viewer.oncancel = (e) => {
   e.preventDefault()
+  if (viewer.classList.contains('photoOnly')) return photoOnly(false)
   close()
 }
 viewer.onclose = () => {
@@ -889,6 +959,7 @@ for (const dir of [-1, 1]) {
   const cls = dir === 1 ? '.next' : '.prev'
   $('#home ' + cls).onclick = () => cover(chapter + dir)
   $('#stage ' + cls).onclick = () => step(dir)
+  $('.printNav' + cls).onclick = () => step(dir)
 }
 $('#filmstrip').onkeydown = (event) => {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
@@ -907,8 +978,22 @@ swipe(stage, (d) => {
 })
 viewer.onkeydown = (e) => {
   if (e.target.type === 'range' || e.target.tagName === 'SELECT') return
-  if (!lens && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+  if (
+    !museum &&
+    !lens &&
+    !timer &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    e.key.toLowerCase() === 'f'
+  ) {
+    e.preventDefault()
+    if (!e.repeat) $('#focusPrint').click()
+  }
+  if (!lens && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault()
     step(e.key === 'ArrowLeft' ? -1 : 1)
+  }
 }
 function menu(show) {
   $('#links').classList.toggle('open', show)
