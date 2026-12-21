@@ -2,8 +2,8 @@ const cacheName = 'lens-of-uday-v1'
 const shell = [
   './',
   'index.html',
-  'style.css?v=edition15',
-  'app.js?v=edition15',
+  'style.css?v=edition16',
+  'app.js?v=edition16',
   'photos.json',
   'images/instagram/18579547540076814.webp',
   'images/instagram/18011954840978775.webp',
@@ -17,9 +17,20 @@ const shell = [
   'images/4-600.webp',
   'images/31-600.webp',
   'images/16-1440.webp',
+  'images/16-1440.avif',
   'images/16-600.webp',
   'images/2-1440.webp',
   'images/4-1440.webp',
+  'images/6-1440.webp',
+  'images/9-1440.webp',
+  'images/23-1440.webp',
+  'images/25-1440.webp',
+  'images/44-1440.webp',
+  'images/43-1440.webp',
+  'images/32-600.webp',
+  'images/17-600.webp',
+  'images/35-600.webp',
+  'images/40-600.webp',
   'assets/exhibition.jpg',
   'assets/mark.svg',
   'assets/geist-latin-wght-normal.woff2',
@@ -57,7 +68,11 @@ self.addEventListener('fetch', (event) => {
           await cache.put(req, response.clone()).catch(() => {})
         return response
       } catch {
-        return (await cache.match(req)) || Response.error()
+        return (
+          (await cache.match(req)) ||
+          (req.mode === 'navigate' && (await cache.match('./'))) ||
+          Response.error()
+        )
       }
     })(),
   )

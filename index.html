@@ -21,7 +21,7 @@
       property="og:description"
       content="Explore five chapters of Gaddamunugu through Udaykiran Jammula’s photographs."
     />
-    <meta name="theme-color" content="#f5f1e8" />
+    <meta name="theme-color" content="#0c0d0e" />
     <script>
       // Restore the chosen layout before the first paint.
       try {
@@ -38,14 +38,22 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=edition15" />
-    <script type="module" src="app.js?v=edition15"></script>
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      href="images/16-1440.avif"
+      fetchpriority="high"
+    />
+    <link rel="stylesheet" href="style.css?v=edition16" />
+    <script type="module" fetchpriority="low" src="app.js?v=edition16"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
     <main>
       <section id="home">
-        <picture id="land" style="--focus: 94%">
+        <picture id="land" style="--focus: 94%"
+          ><source type="image/avif" srcset="images/16-1440.avif" />
           <img
             src="images/16-1440.webp"
             alt="Sunset above the hills of Gaddamunugu"
@@ -74,26 +82,12 @@
               /></svg
             ><span>Lens <em>of</em> Uday</span>
           </a>
-          <nav id="links" aria-label="Main navigation">
-            <a href="#collections"
-              ><img
-                alt=""
-                loading="lazy"
-                src="images/6-600.webp"
-              />Collections</a
-            >
-            <button data-mode="museum">
-              <img alt="" loading="lazy" src="assets/exhibition.jpg" />Museum
-            </button>
-            <a href="#latest"
-              ><img alt="" loading="lazy" src="images/44-600.webp" />Journal</a
-            >
-            <a href="#archive"
-              ><img alt="" loading="lazy" src="images/4-600.webp" />Archive</a
-            >
-            <a href="#about"
-              ><img alt="" loading="lazy" src="images/16-600.webp" />About</a
-            >
+          <div class="primary" role="navigation" aria-label="Main navigation">
+            <a href="#collections">Chapters</a><a href="#exhibition">Museum</a
+            ><a href="#latest">Journal</a><a href="#archive">Archive</a
+            ><a href="#about">About</a>
+          </div>
+          <nav id="links" aria-label="Menu" hidden>
             <button
               id="findPhotos"
               aria-label="Find photographs"
@@ -116,6 +110,89 @@
               </svg>
               <span>Find photographs</span>
             </button>
+            <a href="#story/storm"
+              ><img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="images/2-600.webp"
+              />Begin the journey</a
+            >
+            <a href="#collections"
+              ><img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="images/6-600.webp"
+              />Chapters</a
+            >
+            <button data-mode="museum">
+              <img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="assets/exhibition.jpg"
+              />Museum
+            </button>
+            <a href="#latest"
+              ><img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="images/44-600.webp"
+              />Journal</a
+            >
+            <a href="#archive"
+              ><img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="images/4-600.webp"
+              />Archive</a
+            >
+            <a href="#about"
+              ><img
+                alt=""
+                loading="lazy"
+                fetchpriority="low"
+                src="images/16-600.webp"
+              />About</a
+            >
+            <div class="utilities">
+              <a class="saved" aria-label="Saved photographs" href="#saved">
+                <svg
+                  width="18"
+                  height="20"
+                  viewBox="0 0 18 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  aria-hidden="true"
+                >
+                  <path d="M3 2h12v16l-6-4-6 4Z" />
+                </svg>
+                <span>Saved</span><small id="savedCount" hidden></small>
+              </a>
+              <button
+                class="openTable"
+                aria-label="Open light table with all photographs"
+                disabled
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"
+                  /></svg
+                ><span>All photos</span>
+              </button>
+            </div>
           </nav>
           <button id="lighting" aria-label="Dark mode" aria-pressed="false">
             <svg
@@ -141,46 +218,13 @@
               </g>
             </svg>
           </button>
-          <a class="saved" aria-label="Saved photographs" href="#saved">
-            <svg
-              width="18"
-              height="20"
-              viewBox="0 0 18 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-              aria-hidden="true"
-            >
-              <path d="M3 2h12v16l-6-4-6 4Z" />
-            </svg>
-            <span>Saved</span><small id="savedCount" hidden></small>
-          </a>
-          <button
-            class="openTable"
-            aria-label="Open light table with all photographs"
-            disabled
-          >
-            <svg
-              viewBox="0 0 20 20"
-              width="17"
-              height="17"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"
-              /></svg
-            ><span>All photos</span>
-          </button>
           <button
             id="menu"
             aria-label="Open menu"
             aria-expanded="false"
             aria-controls="links"
           >
-            <i></i><i></i>
+            <span>Menu</span><i></i><i></i>
           </button>
         </header>
         <div class="intro">
@@ -221,28 +265,13 @@
                 d="M1 24H117M40 28h38M50 32h18M46 24a13 13 0 0126 0M59 1v6M48 4l3 5M40 12l5 3M70 4l-3 5M78 12l-5 3"
               />
             </svg>
-            <svg
-              viewBox="0 0 24 24"
-              width="17"
-              height="17"
-              stroke="currentColor"
-              stroke-width="1.6"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M12 22C10 20 4 14 4 9a8 8 0 1 1 16 0c0 5-6 11-8 13Z" />
-              <circle cx="12" cy="9" r="2.8" />
-            </svg>
-            Gaddamunugu, India
+            <span id="sceneLabel">Andhra Pradesh · India</span>
           </div>
-          <h1 id="chapterTitle" aria-live="polite">The Golden <em>Hour</em></h1>
-          <p id="coverNote">
-            For a few minutes the hills turn to silhouettes and the sky catches
-            fire.
-          </p>
+          <h1 id="chapterTitle" aria-live="polite">Gaddamunugu</h1>
+          <p id="coverNote">A village through my eyes</p>
           <div class="heroActions">
-            <a id="feature" href="#collection/gold"
-              >View collection
+            <a id="feature" href="#story/storm"
+              ><span>Begin the journey</span>
               <svg
                 width="21"
                 height="16"
@@ -255,7 +284,8 @@
                 <path d="M0 8h19m-7-7 7 7-7 7" />
               </svg>
             </a>
-            <button id="watch" aria-label="Watch the one-minute film" disabled>
+            <a id="chapterIndex" hidden href="#collections">All chapters</a
+            ><button id="watch" disabled>
               <svg
                 viewBox="0 0 44 44"
                 width="44"
@@ -275,36 +305,38 @@
             </button>
           </div>
         </div>
-        <button id="companion" hidden><img alt="" /></button>
         <div class="base">
-          <div class="reel">
-            <button
-              class="circle prev"
-              aria-label="Previous landscape"
-            ></button>
-            <button class="circle next" aria-label="Next landscape"></button>
-            <span id="chapter">04</span
-            ><span class="track" style="--progress: 80%"></span><span>05</span>
-            <a class="browseChapters" href="#collections"
-              >Chapters
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                viewBox="0 0 20 20"
-              >
-                <path d="M10 2v16m-7-7 7 7 7-7" />
-              </svg>
-            </a>
+          <a id="author" href="#about"
+            ><span>Photography by</span> Udaykiran Jammula</a
+          >
+          <a id="scrollCue" href="#collections"
+            >Explore chapters<svg
+              width="18"
+              height="20"
+              viewBox="0 0 20 22"
+              stroke="currentColor"
+              stroke-width="1.5"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="M10 1v19m-7-7 7 7 7-7" /></svg
+          ></a>
+          <div class="storyControls" hidden>
+            <div
+              id="filmstrip"
+              role="group"
+              aria-label="Chapter photographs"
+            ></div>
+            <div
+              class="storyProgress"
+              role="group"
+              aria-label="Chapter navigation"
+            ></div>
+            <div class="reel">
+              <button class="circle prev" aria-label="Previous chapter"></button
+              ><button class="circle next" aria-label="Next chapter"></button>
+            </div>
           </div>
-          <div
-            id="filmstrip"
-            role="group"
-            aria-label="Choose a landscape"
-          ></div>
           <button id="expandCover" aria-label="View full photograph" disabled>
             <span>View photo</span>
             <svg
@@ -345,6 +377,7 @@
           <div id="galleryWall">
             <img
               loading="lazy"
+              fetchpriority="low"
               width="1920"
               height="739"
               src="assets/exhibition.jpg"
@@ -410,6 +443,7 @@
                 data-photo="18579547540076814"
                 data-post="17884322610553189"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/18579547540076814.webp"
                 alt="@lensofuday · 07 Dec 2026"
             /></a>
@@ -427,6 +461,7 @@
                 data-photo="18011954840978775"
                 data-post="18058389161643893"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/18011954840978775.webp"
                 alt="@lensofuday · 18 Oct 2026"
             /></a>
@@ -444,6 +479,7 @@
                 data-photo="18124592213491847"
                 data-post="18106165859591900"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/18124592213491847.webp"
                 alt="@lensofuday · 20 Sep 2026"
             /></a>
@@ -461,6 +497,7 @@
                 data-photo="17866027698659416"
                 data-post="17904809001478220"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/17866027698659416.webp"
                 alt="@lensofuday · 13 Sep 2026"
             /></a>
@@ -478,6 +515,7 @@
                 data-photo="18002164713005479"
                 data-post="18113822780073928"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/18002164713005479.webp"
                 alt="@lensofuday · 06 Sep 2026"
             /></a>
@@ -495,6 +533,7 @@
                 data-photo="18002529047791679"
                 data-post="17918060382440597"
                 loading="lazy"
+                fetchpriority="low"
                 src="images/instagram/18002529047791679.webp"
                 alt="@lensofuday · 05 Sep 2026"
             /></a>
@@ -538,6 +577,19 @@
         </div>
         <div class="archiveHead">
           <div>
+            <a hidden id="returnStory"
+              ><svg
+                width="23"
+                height="16"
+                viewBox="0 0 23 16"
+                stroke="currentColor"
+                stroke-width="1.5"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M22 8H2m7-7L2 8l7 7" /></svg
+              >Back to story</a
+            >
             <h2 id="heading">The archive</h2>
             <p id="description"></p>
           </div>
@@ -576,7 +628,14 @@
             </select>
             <button id="favorites">Saved</button>
           </div>
-          <div class="archiveModes">
+          <button
+            id="toolsToggle"
+            aria-controls="archiveActions"
+            aria-expanded="false"
+          >
+            Tools <span aria-hidden="true">+</span>
+          </button>
+          <div class="archiveModes" id="archiveActions">
             <button class="openTable" disabled>Light table</button>
             <button data-mode="museum">Museum</button>
             <button data-mode="cinema">Slideshow</button>
@@ -600,7 +659,7 @@
           >Filters
         </button>
         <a id="nextCollection" hidden>
-          <img alt="" loading="lazy" />
+          <img alt="" loading="lazy" fetchpriority="low" />
           <span>Next collection</span>
           <strong class="outbound"></strong>
         </a>
@@ -621,10 +680,9 @@
           <div class="label">Behind the lens</div>
           <h2>Udaykiran<br /><em>Jammula</em></h2>
           <p>
-            Udaykiran Jammula photographs Gaddamunugu, India. A red train
-            crosses the fields. Rain clouds settle over a familiar bend in the
-            road. These photographs preserve the everyday life of the village
-            for future generations.
+            A red train crosses the fields. Rain clouds gather above a bend in
+            the road. Udaykiran Jammula photographs these familiar sights in
+            Gaddamunugu, Andhra Pradesh.
           </p>
           <div class="aboutActions">
             <a class="outbound" href="https://www.instagram.com/lensofuday/"
@@ -635,10 +693,21 @@
         </div>
       </section>
     </main>
+    <section class="closing" aria-label="The legacy">
+      <img
+        src="images/44-1440.webp"
+        width="1440"
+        height="1080"
+        loading="lazy"
+        alt=""
+      />
+      <p>For the generations who will call <em>Gaddamunugu</em> home.</p>
+      <a class="outbound" href="#story/storm">Begin the journey</a>
+    </section>
     <footer>
       <a href="#home" class="signature">Lens <em>of</em> Uday</a>
       <div class="footerLinks">
-        <a href="#collections">Collections</a><a href="#latest">Journal</a
+        <a href="#collections">Chapters</a><a href="#latest">Journal</a
         ><a href="#archive">Archive</a><a href="#saved">Saved</a>
       </div>
       <a href="#home" class="backTop"

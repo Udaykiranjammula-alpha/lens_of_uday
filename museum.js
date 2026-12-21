@@ -1,4 +1,4 @@
-import { buildGallery } from './gallery.js?v=vol3'
+import { buildGallery } from './gallery.js?v=edition16'
 import * as T from './assets/three.js'
 
 export function create(canvas) {

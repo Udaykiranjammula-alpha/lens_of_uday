@@ -17,11 +17,11 @@ function surface(w, h, paint) {
 }
 
 function plaster(c, w, h) {
-  c.fillStyle = '#696562'
+  c.fillStyle = '#524f4c'
   c.fillRect(0, 0, w, h)
-  const pool = c.createRadialGradient(w / 2, 210, 25, w / 2, 270, 510)
+  const pool = c.createRadialGradient(w / 2, 190, 36, w / 2, 305, 550)
   pool.addColorStop(0, '#fffdf6')
-  pool.addColorStop(0.54, '#eee7daca')
+  pool.addColorStop(0.54, '#f5ead8d9')
   pool.addColorStop(1, '#c6bbaa00')
   c.fillStyle = pool
   c.fillRect(0, 0, w, h)
@@ -68,9 +68,9 @@ function caption(p) {
     c.fillStyle = '#e6dfce'
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#26221c'
-    c.font = 'bold 30px sans-serif'
+    c.font = '500 34px Display, serif'
     c.fillText(p.title, 26, 61, 460)
-    c.font = '22px monospace'
+    c.font = '20px Mono, monospace'
     c.fillText('LENS OF UDAY   /   ' + String(p.id).padStart(3, '0'), 26, 126)
   })
 }
@@ -110,7 +110,7 @@ export function buildGallery(renderer) {
   const trim = new T.MeshBasicMaterial()
   const dark = new T.MeshBasicMaterial({ color: 0x231f1c })
   const luminous = new T.MeshBasicMaterial({ color: 0xffebc5 })
-  const mat = new T.MeshBasicMaterial({ color: 0xf2ede2 })
+  const mat = new T.MeshBasicMaterial({ color: 0xf6f1e8 })
   const shadowMap = surface(256, 256, (c) => {
     c.shadowColor = '#000'
     c.shadowBlur = 11
@@ -202,7 +202,7 @@ export function buildGallery(renderer) {
   }
   function updateMaterials() {
     wallMaterial.color.set([0xfff9ed, 0x87988b, 0x53545b][settings.wall])
-    trim.color.set([0x181717, 0x794627, 0xc9a973][settings.frame])
+    trim.color.set([0x17181a, 0x73411e, 0xd6b57b][settings.frame])
     for (const { group } of works.values())
       group.position.y = [0, 0.26, -0.24][settings.place]
   }
@@ -223,7 +223,7 @@ export function buildGallery(renderer) {
     )
     const outer = box(group, w + 0.42, h + 0.42, 0.12, trim, 0, 0, 0.075)
     outer.userData.slot = n
-    panel(group, w + 0.3, h + 0.3, mat, 0, 0, 0.137)
+    panel(group, w + 0.34, h + 0.34, mat, 0, 0, 0.137)
     const print = panel(
       group,
       w,

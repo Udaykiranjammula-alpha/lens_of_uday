@@ -81,7 +81,8 @@ const viewer = $('#viewer'),
 let photos = [],
   list = [],
   saved = new Set(),
-  chapter = 3,
+  chapter = -1,
+  previewId,
   current,
   origin,
   timer,
@@ -138,25 +139,27 @@ function element(tag, text, cls) {
   if (cls) node.className = cls
   return node
 }
-// The first photograph also appears in the initial HTML.
-const reel = [
-  { wide: 2, portrait: 4 },
-  { wide: 6, portrait: 9 },
-  { wide: 23, portrait: 25 },
-  { wide: 16, portrait: 16, detail: 31 },
-  { wide: 44, portrait: 43 },
-]
+// The introduction and chapter pages share one stage.
 const portrait = matchMedia('(orientation: portrait)')
+const coverIds = [
+  [2, 4],
+  [6, 9],
+  [23, 25],
+  [16, 16],
+  [44, 43],
+]
 function currentCover() {
-  const frame = reel[chapter]
-  return byId(portrait.matches ? frame.portrait : frame.wide)
+  return byId(
+    previewId ??
+      (chapter < 0 ? 16 : coverIds[chapter][Number(portrait.matches)]),
+  )
 }
 const lighting = $('#lighting')
 function reflectLighting() {
   const night = document.documentElement.classList.contains('night')
   lighting.setAttribute('aria-pressed', night)
-  lighting.title = night ? 'Switch to photo book' : 'Switch to dark mode'
-  $('meta[name=theme-color]').content = night ? '#080808' : '#f5f1e8'
+  lighting.title = night ? 'Switch to light mode' : 'Switch to dark mode'
+  $('meta[name=theme-color]').content = night ? '#0c0d0e' : '#f6f1e8'
 }
 reflectLighting()
 lighting.onclick = () => {
@@ -166,57 +169,111 @@ lighting.onclick = () => {
     localStorage.setItem('lou:night', String(night))
   } catch {}
 }
-function updateCompanion() {
-  const frame = reel[chapter]
-  const detail = byId(
-    frame.detail || (portrait.matches ? frame.wide : frame.portrait),
-  )
-  const button = $('#companion')
-  button.hidden = !detail
-  if (!detail) return
-  button.querySelector('img').src = image(detail, 600)
-  button.setAttribute(
-    'aria-label',
-    'View companion photograph · ' + detail.title,
-  )
-  button.onclick = () => {
-    returnList = list
-    list = photos.filter((p) => p.collection === detail.collection)
-    open(detail)
+function showCoverPhoto(id) {
+  previewId = id
+  const photo = currentCover()
+  const previous = $('#land img')
+  const src = image(photo)
+  for (const button of $('#filmstrip').children)
+    button.setAttribute(
+      'aria-pressed',
+      String(Number(button.dataset.id) === photo.id),
+    )
+  if (previous.getAttribute('src') === src) {
+    previous.alt = photo.alt || photo.title
+    return
+  }
+  const next = new Image()
+  next.alt = photo.alt || photo.title
+  next.src = src
+  next.onload = () => {
+    if (photo !== currentCover()) return
+    $('#land').replaceChildren(next)
+    if (!reduced.matches) next.animate([{ opacity: 0.45 }, { opacity: 1 }], 450)
+  }
+  next.onerror = () => {
+    if (photo !== currentCover()) return
+    next.onerror = null
+    next.src = image(photo, 600)
   }
 }
-function cover(n) {
-  chapter = (n + chapters.length) % chapters.length
-  if (!photos.length) return
-  const [slug, title] = chapters[chapter]
-  for (const mark of document.querySelectorAll('.chapterMark path'))
-    mark.toggleAttribute('hidden', mark.dataset.scene !== slug)
-  const p = byId(reel[chapter].wide)
-  transitionPhoto($('#land'), p)
-  updateCompanion()
-  for (const [i, button] of [...$('#filmstrip').children].entries())
-    button.setAttribute('aria-pressed', i === chapter)
-  $('#chapter').textContent = pad(chapter + 1)
-  $('.track').style.setProperty(
-    '--progress',
-    ((chapter + 1) / chapters.length) * 100 + '%',
-  )
-  const split = [1, 2, 1, 2, 2][chapter]
-  const words = title.split(' ')
-  $('#chapterTitle').replaceChildren(
-    words.slice(0, split).join(' ') + ' ',
-    element('em', words.slice(split).join(' ')),
-  )
-  $('#coverNote').textContent = chapters[chapter][3].split('.')[0] + '.'
-  $('#feature').href = '#collection/' + slug
-  if (!reduced.matches)
-    $('#chapterTitle').animate(
+function cover(index) {
+  chapter = index
+  const story = index >= 0
+  const [slug, title, , note] = chapters[index] || [
+    'gold',
+    'Gaddamunugu',
+    null,
+    'A village through my eyes',
+  ]
+  $('#home').classList.toggle('inStory', story)
+  $('#home').dataset.scene = slug
+  $('#land').style.setProperty('--focus', slug === 'gold' ? '94%' : '50%')
+  for (const path of document.querySelectorAll('.chapterMark path'))
+    path.toggleAttribute('hidden', path.dataset.scene !== slug)
+  $('#sceneLabel').textContent = story
+    ? 'Chapter ' + pad(index + 1) + ' / 05'
+    : 'Andhra Pradesh · India'
+  const heading = $('#chapterTitle')
+  heading.textContent = title
+  if (story) {
+    const words = title.split(' ')
+    const last = words.pop()
+    heading.replaceChildren(words.join(' ') + ' ', element('em', last))
+    showStudy(index)
+  }
+  $('#coverNote').textContent = note
+  $('#feature span').textContent = story
+    ? 'View collection'
+    : 'Begin the journey'
+  $('#feature').href = story ? '#collection/' + slug : '#story/storm'
+  $('#watch').hidden = story
+  $('#chapterIndex').hidden = !story
+  $('.storyControls').hidden = !story
+  $('#scrollCue').hidden = $('#author').hidden = story
+  $('#filmstrip').replaceChildren()
+  if (story) {
+    for (const id of studies[index]) {
+      const photo = byId(id)
+      if (!photo) continue
+      const button = element('button', '')
+      button.dataset.id = id
+      const thumb = new Image()
+      thumb.src = image(photo, 600)
+      thumb.alt = photo.title
+      button.append(thumb)
+      button.onclick = () => showCoverPhoto(id)
+      $('#filmstrip').append(button)
+    }
+    for (const [i, link] of [...$('.storyProgress').children].entries())
+      link.setAttribute('aria-current', i === index ? 'step' : 'false')
+    $('.reel .prev').setAttribute(
+      'aria-label',
+      index === 0 ? 'Return to introduction' : 'Previous chapter',
+    )
+    $('.reel .next').setAttribute(
+      'aria-label',
+      index === chapters.length - 1 ? 'Explore archive' : 'Next chapter',
+    )
+  }
+  showCoverPhoto()
+  if (!reduced.matches && story)
+    heading.animate(
       [
-        { opacity: 0, transform: 'translateY(5px)' },
+        { opacity: 0, transform: 'translateY(8px)' },
         { opacity: 1, transform: 'none' },
       ],
-      420,
+      400,
     )
+}
+function turnChapter(dir) {
+  const index = chapter + dir
+  location.hash =
+    index < 0
+      ? 'home'
+      : index >= chapters.length
+        ? 'archive'
+        : 'story/' + chapters[index][0]
 }
 function swipe(node, onSlide) {
   let start
@@ -433,6 +490,8 @@ function filters() {
     : group
       ? group[1]
       : 'The archive'
+  $('#returnStory').hidden = !group
+  if (group) $('#returnStory').href = '#story/' + slug
   $('#description').textContent = group ? group[3] : ''
   list = photos.filter(
     (p) =>
@@ -536,9 +595,35 @@ function route() {
   if (journal.open) journal.close()
   if (finder.open) finder.close()
   const hash = location.hash
+  document.title = 'Lens of Uday — Gaddamunugu, India'
   $('#search').value = $('#year').value = $('#season').value = ''
   $('#subjects').scrollLeft = 0
+  if (hash.startsWith('#story/')) {
+    if (
+      !$('#grid').childElementCount ||
+      list.length !== photos.length ||
+      !$('#returnStory').hidden ||
+      $('#subjects').hidden ||
+      $('#subjects button')?.getAttribute('aria-pressed') !== 'true'
+    )
+      filters()
+    const index = chapters.findIndex(([slug]) => hash === '#story/' + slug)
+    if (index === -1) history.replaceState(null, '', '#home')
+    cover(index)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    if (index >= 0) document.title = chapters[index][1] + ' — Lens of Uday'
+
+    return
+  }
+  if (!hash || hash === '#home') {
+    if (chapter !== -1) cover(-1)
+  }
   filters()
+  if (hash === '#about') $('#about').scrollIntoView()
+  if (hash.startsWith('#collection/')) {
+    const idx = chapters.findIndex(([slug]) => hash === '#collection/' + slug)
+    if (idx >= 0 && chapter !== idx) cover(idx)
+  }
   if (hash === '#museum' || hash.startsWith('#museum/')) {
     open(byId(hash.split('/')[1]) || byId(2), 'museum', true)
   } else if (hash.startsWith('#photo/')) {
@@ -754,6 +839,13 @@ function display() {
   ))
     node.hidden = lens
   if (!lens) {
+    if (
+      !reduced.matches &&
+      !museum &&
+      !full.hidden &&
+      full.getAttribute('src') !== image(p)
+    )
+      full.animate([{ opacity: 0.52 }, { opacity: 1 }], 300)
     history.replaceState(null, '', (museum ? '#museum/' : '#photo/') + p.id)
     full.src = image(p)
     full.alt = p.alt || p.title
@@ -773,7 +865,7 @@ async function render3D(token) {
     if (token === generation) $('#museumLoading').hidden = false
   }, 450)
   try {
-    const { create } = await import('./museum.js?v=vol3')
+    const { create } = await import('./museum.js?v=edition16')
     if (token !== generation) return
     scene ??= create(canvas)
     await scene.show(current, lens, list)
@@ -844,7 +936,10 @@ viewer.onclose = () => {
   if (viewer.open) return
   museumSound.stop()
   $('#museumLoading').hidden = true
-  document.title = 'Lens of Uday — Gaddamunugu, India'
+  document.title =
+    location.hash.startsWith('#story/') && chapter >= 0
+      ? chapters[chapter][1] + ' — Lens of Uday'
+      : 'Lens of Uday — Gaddamunugu, India'
   pause()
   generation++
   scene?.clear()
@@ -957,22 +1052,39 @@ for (const key of ['wall', 'frame', 'place', 'aperture'])
   $('#' + key).onclick = () => scene?.adjust(key)
 for (const dir of [-1, 1]) {
   const cls = dir === 1 ? '.next' : '.prev'
-  $('#home ' + cls).onclick = () => cover(chapter + dir)
+  $('#home ' + cls).onclick = () => turnChapter(dir)
   $('#stage ' + cls).onclick = () => step(dir)
   $('.printNav' + cls).onclick = () => step(dir)
 }
-$('#filmstrip').onkeydown = (event) => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+document.addEventListener('keydown', (event) => {
+  if (
+    scrollY > innerHeight * 0.45 ||
+    document.querySelector('dialog[open]') ||
+    event.target.matches('input,textarea,select')
+  )
+    return
+  if (
+    chapter < 0 ||
+    event.altKey ||
+    event.metaKey ||
+    event.ctrlKey ||
+    !['ArrowLeft', 'ArrowRight'].includes(event.key) ||
+    document.body.classList.contains('menuOpen')
+  )
+    return
   event.preventDefault()
-  cover(chapter + (event.key === 'ArrowRight' ? 1 : -1))
-  $('#filmstrip').children[chapter].focus({ preventScroll: true })
-}
+  turnChapter(event.key === 'ArrowRight' ? 1 : -1)
+})
 portrait.onchange = () => {
-  if (!photos.length) return
-  updateCompanion()
-  $('#land img').alt = currentCover().alt || currentCover().title
+  if (photos.length && chapter >= 0 && !previewId) showCoverPhoto()
 }
-swipe($('#home'), (d) => cover(chapter + d))
+swipe($('#home'), (dir) => {
+  if (
+    !document.body.classList.contains('menuOpen') &&
+    (chapter >= 0 || dir > 0)
+  )
+    turnChapter(dir)
+})
 swipe(stage, (d) => {
   if (zoom === 1 && !lens && $('#pair').hidden) step(d)
 })
@@ -996,22 +1108,44 @@ viewer.onkeydown = (e) => {
   }
 }
 function menu(show) {
+  $('#links').hidden = !show
   $('#links').classList.toggle('open', show)
   $('#menu').setAttribute('aria-expanded', show)
   $('#menu').setAttribute('aria-label', show ? 'Close menu' : 'Open menu')
   document.body.classList.toggle('menuOpen', show)
   for (const section of document.querySelectorAll(
-    'main>section:not(#home),footer,.intro,.base,#companion',
+    'main>section:not(#home),footer,.intro,.base,.primary,.closing',
   ))
     section.inert = show
-  if (show) $('#links a').focus({ preventScroll: true })
+  if (show) {
+    $('#links').scrollTop = 0
+    $('#findPhotos').focus({ preventScroll: true })
+  }
 }
 $('#menu').onclick = () => menu(!$('#links').classList.contains('open'))
 $('header').addEventListener('click', (e) => {
   if (e.target.closest('#menu')) return
-  if (e.target.closest('a,button')) menu(false)
+  const target = e.target.closest('a')?.hash
+  if (target && target === location.hash && target.startsWith('#story/'))
+    route()
+  if (e.target.closest('a,button')) {
+    menu(false)
+    if (e.target.closest('#links') && !document.querySelector('dialog[open]'))
+      $('#menu').focus({ preventScroll: true })
+  }
 })
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && document.body.classList.contains('menuOpen')) {
+    const first = $('.brand'),
+      last = $('#menu')
+    if (
+      (e.shiftKey && e.target === first) ||
+      (!e.shiftKey && e.target === last)
+    ) {
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus()
+    }
+  }
   if (e.key === 'Escape' && document.body.classList.contains('menuOpen')) {
     menu(false)
     $('#menu').focus()
@@ -1022,6 +1156,12 @@ function layout(compact) {
   $('#grid').classList.toggle('mosaic', compact)
   $('#tiles').setAttribute('aria-pressed', compact)
   $('#prints').setAttribute('aria-pressed', !compact)
+}
+$('#toolsToggle').onclick = () => {
+  const toggle = $('#toolsToggle')
+  const expanded = toggle.getAttribute('aria-expanded') !== 'true'
+  toggle.setAttribute('aria-expanded', String(expanded))
+  toggle.querySelector('span').textContent = expanded ? '−' : '+'
 }
 $('#tiles').onclick = () => layout(true)
 $('#prints').onclick = () => layout(false)
@@ -1171,34 +1311,24 @@ async function start() {
     $('#collection').add(new Option(title, slug))
     if (photos.some((p) => p.collection === slug))
       $('#wing').add(new Option(title, slug))
-    const frame = element('button', '')
-    frame.setAttribute('aria-pressed', index === chapter)
-    const thumb = new Image()
-    thumb.alt = ''
-    thumb.src = image(byId(reel[index].wide), 600)
-    const portraitSource = document.createElement('source')
-    portraitSource.media = portrait.media
-    portraitSource.srcset = image(byId(reel[index].portrait), 600)
-    const thumbnail = document.createElement('picture')
-    thumbnail.append(portraitSource, thumb)
+    const link = element('a', pad(index + 1))
+    link.href = '#story/' + slug
+    link.setAttribute('aria-label', pad(index + 1) + ' ' + title)
+    link.title = title
+    $('.storyProgress').append(link)
     const count = photos.filter((photo) => photo.collection === slug).length
     const quantity = pad(count) + (count === 1 ? ' photograph' : ' photographs')
-    frame.setAttribute('aria-label', title + ', ' + quantity)
-    frame.title = title
-    const label = element('span', title, 'frameName')
-    label.append(element('small', quantity))
-    frame.append(thumbnail, label)
-    frame.onclick = () => cover(index)
-    $('#filmstrip').append(frame)
     $('#covers').append(collectionCard(index, quantity))
   }
   showStudy(0)
   $('#land img').alt = currentCover().alt || currentCover().title
-  updateCompanion()
   $('#expandCover').disabled = false
   $('#expandCover').onclick = () => {
     returnList = list
-    list = photos
+    list =
+      chapter < 0
+        ? photos
+        : photos.filter((p) => p.collection === chapters[chapter][0])
     open(currentCover())
   }
   initEssay()
@@ -1248,7 +1378,19 @@ async function start() {
       } else open(list[0], b.dataset.mode)
     }
   window.onhashchange = route
-  route()
+  if (!location.hash && 'IntersectionObserver' in window) {
+    // Keep the opening lightweight. Explicit routes always build their own list.
+    list = photos
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        if (!$('#grid').childElementCount && !location.hash) filters()
+      },
+      { rootMargin: '125% 0px' },
+    )
+    observer.observe($('#archive'))
+  } else route()
 }
 start().catch((e) => {
   console.error(e)
@@ -1270,6 +1412,8 @@ function showStudy(index, focus = false) {
   for (const [i, card] of [...cards].entries()) {
     const selected = i === index
     card.classList.toggle('selected', selected)
+    if (selected)
+      card.querySelector('.plate').sizes = '(max-width:880px) 92vw, 53vw'
     card.querySelector('.spine').hidden = selected
     card.querySelector('.studyDetail').hidden = !selected
   }
@@ -1294,13 +1438,21 @@ function collectionCard(index, quantity) {
     element('span', number, 'ordinal'),
     element('span', title, 'spineTitle'),
   )
-  spine.setAttribute('aria-label', 'Preview chapter ' + number + ' · ' + title)
-  spine.onclick = () => showStudy(index, true)
+
+  spine.onclick = () => {
+    cover(index)
+    if (location.hash.startsWith('#story/')) {
+      history.replaceState(null, '', '#story/' + slug)
+      document.title = title + ' — Lens of Uday'
+    }
+    showStudy(index, true)
+  }
   const imageEl = new Image()
   imageEl.loading = 'lazy'
+  imageEl.fetchPriority = 'low'
   imageEl.alt = ''
   imageEl.className = 'plate'
-  imageEl.sizes = '(max-width:880px) 92vw, 53vw'
+  imageEl.sizes = '(max-width:880px) 36vw, 12vw'
   const detail = element('div', '', 'studyDetail')
   const expand = element('button', '', 'expandStudy')
   expand.append($('#expandCover svg').cloneNode(true))
@@ -1382,38 +1534,6 @@ function collectionCard(index, quantity) {
   return card
 }
 
-function transitionPhoto(previous, p) {
-  const next = document.createElement('picture')
-  next.style.setProperty('--focus', chapter === 3 ? '94%' : '50%')
-  const source = document.createElement('source')
-  source.media = '(orientation: portrait)'
-  source.srcset = image(byId(reel[chapter].portrait))
-  const img = new Image()
-  img.alt = currentCover().alt || currentCover().title
-  next.append(source, img)
-  next.id = previous.id
-  previous.removeAttribute('id')
-  previous.after(next)
-  next.style.opacity = 0
-  img.src = image(p)
-  img
-    .decode()
-    .then(() => {
-      next.style.opacity = 1
-      if (reduced.matches) previous.remove()
-      else
-        next.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: 850,
-          easing: 'ease-in-out',
-        }).onfinish = () => previous.remove()
-    })
-    .catch(() => {
-      source.remove()
-      img.src = p.src
-      next.style.opacity = 1
-      previous.remove()
-    })
-}
 function initEssay() {
   // Each pair follows a single motif from the wider landscape into a detail.
   const scenes = [
@@ -1896,7 +2016,6 @@ $('#latest').addEventListener('keydown', (event) => {
   if (albumsEl.contains(event.target))
     albumsEl.querySelector('.albumCover').focus()
 })
-renderAlbums(savedAlbums)
 const refreshInterval = 5 * 60 * 1000
 let lastCheck = 0,
   pendingFeed = false,
@@ -1958,13 +2077,27 @@ $('#retryFeed').onclick = () => {
   lastCheck = 0
   refreshInstagram()
 }
-refreshInstagram()
-setInterval(refreshInstagram, refreshInterval)
-document.addEventListener('visibilitychange', refreshInstagram)
-window.addEventListener('online', () => {
-  lastCheck = 0
+function startJournal() {
+  renderAlbums(savedAlbums)
   refreshInstagram()
-})
+  setInterval(refreshInstagram, refreshInterval)
+  document.addEventListener('visibilitychange', refreshInstagram)
+  window.addEventListener('online', () => {
+    lastCheck = 0
+    refreshInstagram()
+  })
+}
+if ('IntersectionObserver' in window) {
+  const journalObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      journalObserver.disconnect()
+      startJournal()
+    },
+    { rootMargin: '100% 0px' },
+  )
+  journalObserver.observe($('#latest'))
+} else startJournal()
 
 // A hand-edited sequence, moving from deep blue into green, then warm light.
 const colourSequence = [
