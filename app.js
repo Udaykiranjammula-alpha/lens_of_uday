@@ -169,10 +169,39 @@ lighting.onclick = () => {
     localStorage.setItem('lou:night', String(night))
   } catch {}
 }
+// Only the prologue changes mood. Chapter links always start the same story.
+const skyChoices = $('#skyChoices')
+function setScene(slug) {
+  $('#home').dataset.scene = slug
+  $('#land').style.setProperty('--focus', slug === 'gold' ? '94%' : '50%')
+  for (const path of document.querySelectorAll('.chapterMark path'))
+    path.toggleAttribute('hidden', path.dataset.scene !== slug)
+}
+function pickSky(choice) {
+  const slug = choice.dataset.light
+  for (const button of skyChoices.children)
+    button.setAttribute('aria-pressed', String(button === choice))
+  setScene(slug)
+  const index = chapters.findIndex(([key]) => key === slug)
+  showCoverPhoto(coverIds[index][Number(portrait.matches)])
+}
+for (const choice of skyChoices.children) choice.onclick = () => pickSky(choice)
+skyChoices.onkeydown = (event) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+  event.preventDefault()
+  const choices = [...skyChoices.children]
+  const offset = event.key === 'ArrowRight' ? 1 : -1
+  const next =
+    choices[
+      (choices.indexOf(event.target) + offset + choices.length) % choices.length
+    ]
+  next.focus({ preventScroll: true })
+  pickSky(next)
+}
 function showCoverPhoto(id) {
   previewId = id
   const photo = currentCover()
-  const previous = $('#land img')
+  const previous = $('#land img:last-child')
   const src = image(photo)
   for (const button of $('#filmstrip').children)
     button.setAttribute(
@@ -185,17 +214,28 @@ function showCoverPhoto(id) {
   }
   const next = new Image()
   next.alt = photo.alt || photo.title
-  next.src = src
   next.onload = () => {
+    next.onload = next.onerror = null
     if (photo !== currentCover()) return
-    $('#land').replaceChildren(next)
-    if (!reduced.matches) next.animate([{ opacity: 0.45 }, { opacity: 1 }], 450)
+    const land = $('#land')
+    const old = land.querySelector('img:last-child')
+    next.style.setProperty('--focus', land.style.getPropertyValue('--focus'))
+    land.replaceChildren(next)
+    if (!reduced.matches && old?.naturalWidth) {
+      old.alt = ''
+      land.prepend(old)
+      old.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 550,
+        easing: 'ease-in-out',
+      }).onfinish = () => old.remove()
+    }
   }
   next.onerror = () => {
     if (photo !== currentCover()) return
     next.onerror = null
     next.src = image(photo, 600)
   }
+  next.src = src
 }
 function cover(index) {
   chapter = index
@@ -207,10 +247,7 @@ function cover(index) {
     'A village through my eyes',
   ]
   $('#home').classList.toggle('inStory', story)
-  $('#home').dataset.scene = slug
-  $('#land').style.setProperty('--focus', slug === 'gold' ? '94%' : '50%')
-  for (const path of document.querySelectorAll('.chapterMark path'))
-    path.toggleAttribute('hidden', path.dataset.scene !== slug)
+  if (story) setScene(slug)
   $('#sceneLabel').textContent = story
     ? 'Chapter ' + pad(index + 1) + ' / 05'
     : 'Andhra Pradesh · India'
@@ -230,6 +267,7 @@ function cover(index) {
   $('#watch').hidden = story
   $('#chapterIndex').hidden = !story
   $('.storyControls').hidden = !story
+  skyChoices.hidden = story
   $('#scrollCue').hidden = $('#author').hidden = story
   $('#filmstrip').replaceChildren()
   if (story) {
@@ -256,7 +294,8 @@ function cover(index) {
       index === chapters.length - 1 ? 'Explore archive' : 'Next chapter',
     )
   }
-  showCoverPhoto()
+  if (story) showCoverPhoto()
+  else pickSky(skyChoices.querySelector('[aria-pressed=true]'))
   if (!reduced.matches && story)
     heading.animate(
       [
@@ -619,7 +658,7 @@ function route() {
     if (chapter !== -1) cover(-1)
   }
   filters()
-  if (hash === '#about') $('#about').scrollIntoView()
+  if (hash === '#about' || hash === '#light') $(hash).scrollIntoView()
   if (hash.startsWith('#collection/')) {
     const idx = chapters.findIndex(([slug]) => hash === '#collection/' + slug)
     if (idx >= 0 && chapter !== idx) cover(idx)
@@ -1076,7 +1115,9 @@ document.addEventListener('keydown', (event) => {
   turnChapter(event.key === 'ArrowRight' ? 1 : -1)
 })
 portrait.onchange = () => {
-  if (photos.length && chapter >= 0 && !previewId) showCoverPhoto()
+  if (!photos.length) return
+  if (chapter < 0) pickSky(skyChoices.querySelector('[aria-pressed=true]'))
+  else if (!previewId) showCoverPhoto()
 }
 swipe($('#home'), (dir) => {
   if (
@@ -1304,9 +1345,82 @@ function initGalleryEntrance() {
   $('#enterGallery').disabled = false
   $('#enterGallery').onclick = () => visit(prints[chosen])
 }
+function initLightStudies() {
+  const studies = [
+    [
+      'The bend',
+      2,
+      5,
+      'Follow the road to the lone tree. Above it, a seam of sunlight breaks through the clouds.',
+    ],
+    [
+      'The fields',
+      6,
+      27,
+      'Look for the palms on the horizon. Follow the furrows back toward the sky.',
+    ],
+    [
+      'Afterglow',
+      40,
+      44,
+      'Look just above the rooftops, where a band of peach gives way to blue.',
+    ],
+  ]
+  const stage = $('#lightStage')
+  const slider = $('#splitLight')
+  const tabs = $('#lightPairs')
+  const sides = [
+    [$('#lightLeft'), $('#openLeft')],
+    [$('#lightRight'), $('#openRight')],
+  ]
+  function split() {
+    stage.style.setProperty('--percent', slider.value)
+    slider.setAttribute(
+      'aria-valuetext',
+      slider.value + '% left, ' + (100 - slider.value) + '% right',
+    )
+  }
+  slider.oninput = split
+  function select(index) {
+    const [, left, right, text] = studies[index]
+    const pair = [byId(left), byId(right)]
+    for (const [i, button] of [...tabs.children].entries())
+      button.setAttribute('aria-pressed', String(i === index))
+    $('#lightText').textContent = text
+    slider.value = 50
+    split()
+    sides.forEach(([img, button], i) => {
+      const photo = pair[i]
+      img.alt = photo.alt || photo.title
+      img.onerror = () => {
+        img.onerror = null
+        img.src = image(photo, 600)
+      }
+      img.src = image(photo)
+      button.textContent = 'Frame ' + pad(photo.id)
+      button.setAttribute(
+        'aria-label',
+        button.textContent + ' · ' + photo.title,
+      )
+      button.onclick = () => {
+        returnList = list
+        list = pair
+        open(photo)
+      }
+    })
+  }
+  for (const [index, [name]] of studies.entries()) {
+    const button = element('button', name)
+    button.onclick = () => select(index)
+    tabs.append(button)
+  }
+  select(0)
+}
 async function start() {
   photos = (await (await fetch('photos.json')).json()).photos
   initSearch()
+  initLightStudies()
+  skyChoices.hidden = false
   for (const [index, [slug, title]] of chapters.entries()) {
     $('#collection').add(new Option(title, slug))
     if (photos.some((p) => p.collection === slug))

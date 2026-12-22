@@ -45,8 +45,8 @@
       href="images/16-1440.avif"
       fetchpriority="high"
     />
-    <link rel="stylesheet" href="style.css?v=edition16" />
-    <script type="module" fetchpriority="low" src="app.js?v=edition16"></script>
+    <link rel="stylesheet" href="style.css?v=edition17" />
+    <script type="module" fetchpriority="low" src="app.js?v=edition17"></script>
   </head>
   <body>
     <a class="skip" href="#archive">Skip to archive</a>
@@ -55,6 +55,7 @@
         <picture id="land" style="--focus: 94%"
           ><source type="image/avif" srcset="images/16-1440.avif" />
           <img
+            style="--focus: 94%"
             src="images/16-1440.webp"
             alt="Sunset above the hills of Gaddamunugu"
             fetchpriority="high"
@@ -125,6 +126,10 @@
                 fetchpriority="low"
                 src="images/6-600.webp"
               />Chapters</a
+            >
+            <a href="#light"
+              ><img alt="" loading="lazy" src="images/40-600.webp" />Light
+              studies</a
             >
             <button data-mode="museum">
               <img
@@ -309,6 +314,42 @@
           <a id="author" href="#about"
             ><span>Photography by</span> Udaykiran Jammula</a
           >
+          <div
+            id="skyChoices"
+            role="group"
+            aria-label="Choose the light in the opening photograph"
+            hidden
+          >
+            <button aria-pressed="false" data-light="green">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="5.8" />
+                <path
+                  d="M14 2v3m0 18v3M2 14h3m18 0h3M5.5 5.5l2.1 2.1m12.8 12.8 2.1 2.1M5.5 22.5l2.1-2.1M20.4 7.6l2.1-2.1"
+                /></svg
+              >Daylight
+            </button>
+            <button aria-pressed="false" data-light="storm">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path
+                  d="M6 18a5 5 0 0 1 0-10 7 7 0 0 1 13 1 5 5 0 1 1 2 9M11 16l-3 6m8-6-4 9m9-9-3 6"
+                /></svg
+              >Monsoon
+            </button>
+            <button aria-pressed="true" data-light="gold">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path
+                  d="M2 18h24M6 22h16m-12 3h8M7 18a7 7 0 0 1 14 0M14 3v4M4 8l3 3m14 0 3-3"
+                /></svg
+              >Sunset
+            </button>
+            <button aria-pressed="false" data-light="night">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path
+                  d="M12 3a11 11 0 1 0 13 14A11 11 0 0 1 12 3ZM21 3v8m-4-4h8"
+                /></svg
+              >Twilight
+            </button>
+          </div>
           <a id="scrollCue" href="#collections"
             >Explore chapters<svg
               width="18"
@@ -362,6 +403,47 @@
           <a href="#archive" class="outbound">Explore the archive</a>
         </div>
         <div id="covers"></div>
+      </section>
+      <section id="light" class="wrap" aria-labelledby="lightHeading">
+        <div class="lightIntro">
+          <div class="label">Light studies</div>
+          <h2 id="lightHeading">Between <em>two skies</em></h2>
+          <p id="lightText" aria-live="polite"></p>
+          <div
+            id="lightPairs"
+            role="group"
+            aria-label="Choose a pair of photographs"
+          ></div>
+        </div>
+        <div class="lightPrint">
+          <div id="lightStage">
+            <img id="lightRight" alt="" loading="lazy" />
+            <img id="lightLeft" alt="" loading="lazy" />
+            <span class="divider" aria-hidden="true"
+              ><svg
+                viewBox="0 0 40 40"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="m15 14-6 6 6 6m10-12 6 6-6 6" /></svg
+            ></span>
+            <input
+              id="splitLight"
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+              aria-label="Reveal left photograph"
+              aria-describedby="lightHint"
+            />
+          </div>
+          <div class="lightFoot">
+            <button id="openLeft"></button>
+            <span id="lightHint">Drag to compare</span>
+            <button id="openRight"></button>
+          </div>
+        </div>
       </section>
       <section id="exhibition" aria-labelledby="museumTitle">
         <div class="exhibitionInfo">
@@ -707,8 +789,9 @@
     <footer>
       <a href="#home" class="signature">Lens <em>of</em> Uday</a>
       <div class="footerLinks">
-        <a href="#collections">Chapters</a><a href="#latest">Journal</a
-        ><a href="#archive">Archive</a><a href="#saved">Saved</a>
+        <a href="#collections">Chapters</a><a href="#light">Light studies</a
+        ><a href="#latest">Journal</a><a href="#archive">Archive</a
+        ><a href="#saved">Saved</a>
       </div>
       <a href="#home" class="backTop"
         >Back to top
